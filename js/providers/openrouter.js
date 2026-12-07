@@ -77,12 +77,11 @@ export const openRouterAdapter = {
   async listModels(token, opts = {}) {
     const curated = opts.curated || [];
     const curatedMap = Object.fromEntries(curated.map((m) => [m.id, m]));
+    const freeCurated = curated.filter((m) => m.type !== 'embedding' && isFreeModel(m));
 
     if (!token) {
       return dedupeAndSort(
-        curated
-          .filter((m) => m.type !== 'embedding')
-          .map((m) => normalizeModel(m, 'openrouter', m))
+        freeCurated.map((m) => normalizeModel(m, 'openrouter', m))
       );
     }
 
@@ -110,16 +109,14 @@ export const openRouterAdapter = {
         .filter((m) => isFreeModel(m) && !isEmbedding(m))
         .map((m) => normalizeModel(m, 'openrouter', curatedMap[m.id]));
 
-      return dedupeAndSort(models.length ? models : curated.map((m) => normalizeModel(m, 'openrouter', m)));
+      return dedupeAndSort(models.length ? models : freeCurated.map((m) => normalizeModel(m, 'openrouter', m)));
     } catch (err) {
       if (err.code) throw err;
       if (err.name === 'AbortError') {
         throw providerError(ErrorCode.ABORTED, 'Request cancelled');
       }
       console.warn('[OpenRouter] listModels failed, using curated:', err.message);
-      return dedupeAndSort(
-        curated.filter((m) => m.type !== 'embedding').map((m) => normalizeModel(m, 'openrouter', m))
-      );
+      return dedupeAndSort(freeCurated.map((m) => normalizeModel(m, 'openrouter', m)));
     }
   },
 

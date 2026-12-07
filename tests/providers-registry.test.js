@@ -26,6 +26,17 @@ describe('provider registry', () => {
     expect(hf.name).toBe('Hugging Face');
   });
 
+  it('keeps the OpenRouter curated fallback free-only', async () => {
+    const models = await getProvider('openrouter').listModels(null, {
+      curated: [
+        { id: 'vendor/free-model:free', name: 'Free Model' },
+        { id: 'vendor/unverified-model', name: 'Unverified Model' },
+      ],
+    });
+
+    expect(models.map((model) => model.id)).toEqual(['vendor/free-model:free']);
+  });
+
   it('throws for unknown provider', () => {
     expect(() => getProvider('does-not-exist')).toThrow(/Unknown provider/);
   });

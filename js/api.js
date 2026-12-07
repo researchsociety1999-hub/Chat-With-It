@@ -251,7 +251,9 @@ export const API = {
 
     if (!token) {
       // FIX Q: filter out embedding-only models from the curated fallback
-      models = (CURATED_FREE[providerName] || []).filter(m => m.type !== 'embedding');
+      models = (CURATED_FREE[providerName] || [])
+        .filter(m => m.type !== 'embedding')
+        .filter(m => providerName !== 'openrouter' || isOpenRouterFreeModel(m));
     } else {
       try {
         const headers = {
