@@ -17,6 +17,7 @@
 
 import { AppState } from './state.js';
 import { isFreeModel, classifyDispatchError, ErrorKind } from './providers/availability.mjs';
+import { resolveParamTier, tierMatches, buildLiveHuggingFaceExtras } from './providers/model-list.mjs';
 
 export const PROVIDERS = {
   openrouter: {
@@ -44,15 +45,16 @@ export const PROVIDERS = {
 };
 
 /**
- * Parameter-size tier buckets.
+ * Parameter-size tier buckets (numeric ranges live in providers/model-list.mjs).
+ * Models whose size is unknown ('?') only appear under "All sizes".
  */
 export const PARAM_TIERS = [
   { value: 'all',   label: 'All sizes' },
-  { value: 'tiny',  label: '≤ 3B params',    test: t => ['1B','2B','3B'].includes(t) },
-  { value: 'small', label: '7–8B params',    test: t => ['7B','8B'].includes(t) },
-  { value: 'mid',   label: '13–30B params',  test: t => ['13B','14B','20B','22B','24B','30B','32B'].includes(t) },
-  { value: 'large', label: '70B params',     test: t => ['70B','72B'].includes(t) },
-  { value: 'giant', label: '≥ 105B params',  test: t => ['105B','123B','180B','236B','671B'].includes(t) },
+  { value: 'tiny',  label: '< 4B params',     test: t => tierMatches('tiny', t) },
+  { value: 'small', label: '4–9B params',     test: t => tierMatches('small', t) },
+  { value: 'mid',   label: '10–34B params',   test: t => tierMatches('mid', t) },
+  { value: 'large', label: '35–104B params',  test: t => tierMatches('large', t) },
+  { value: 'giant', label: '≥ 105B params',   test: t => tierMatches('giant', t) },
 ];
 
 /**
@@ -90,8 +92,6 @@ export const CURATED_FREE = {
     { id:'nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free', name:'Nemotron 3 Nano Omni 30B A3B', ctx:256000, paramTier:'?' },
     { id:'google/gemma-4-26b-a4b-it:free',      name:'Gemma 4 26B A4B IT',                  ctx:262144, paramTier:'?' },
     { id:'google/gemma-4-31b-it:free',          name:'Gemma 4 31B IT',                     ctx:262144, paramTier:'?' },
-    { id:'google/lyria-3-pro-preview',          name:'Lyria 3 Pro Preview',                ctx:1048576, paramTier:'?' },
-    { id:'google/lyria-3-clip-preview',         name:'Lyria 3 Clip Preview',               ctx:1048576, paramTier:'?' },
     { id:'openrouter/free',                     name:'Free Models Router',                 ctx:200000, paramTier:'?' },
   ],
 
@@ -99,22 +99,21 @@ export const CURATED_FREE = {
     // Live models in Hugging Face Router catalog (synced via scripts/validate-models.mjs).
     // HF has no free/paid split; the adapter enriches with any extra live chat models
     // not listed here from https://router.huggingface.co/v1/models.
-    { id:'meta-llama/Llama-3.1-8B-Instruct',         name:'Llama 3.1 8B Instruct',        ctx:131072, paramTier:'8B' },
-    { id:'meta-llama/Llama-3.1-70B-Instruct',         name:'Llama 3.1 70B Instruct',       ctx:131072, paramTier:'70B' },
     { id:'meta-llama/Llama-3.1-8B-Instruct',          name:'Llama 3.1 8B Instruct',        ctx:131072, paramTier:'8B' },
+    { id:'meta-llama/Llama-3.1-70B-Instruct',         name:'Llama 3.1 70B Instruct',       ctx:131072, paramTier:'70B' },
     { id:'meta-llama/Llama-3.2-3B-Instruct',          name:'Llama 3.2 3B Instruct',        ctx:131072, paramTier:'3B' },
     { id:'meta-llama/Llama-3.2-1B-Instruct',          name:'Llama 3.2 1B Instruct',        ctx:131072, paramTier:'1B', uncensored:true },
     { id:'meta-llama/Llama-3.2-11B-Vision-Instruct',  name:'Llama 3.2 11B Vision',         ctx:131072, paramTier:'13B' },
     { id:'meta-llama/Llama-3.2-90B-Vision-Instruct',  name:'Llama 3.2 90B Vision',         ctx:131072, paramTier:'?' },
     { id:'meta-llama/Meta-Llama-3-8B-Instruct',       name:'Llama 3 8B Instruct',          ctx:8192,   paramTier:'8B' },
     { id:'meta-llama/Meta-Llama-3-70B-Instruct',      name:'Llama 3 70B Instruct',         ctx:8192,   paramTier:'70B' },
-    // ── Mistral ──────────────────────────────────────────────────────────────────
+    // ── Mistral ────────────────────────────────────────────────────────────────────────
     { id:'mistralai/Mistral-7B-Instruct-v0.3',        name:'Mistral 7B Instruct v0.3',     ctx:32768,  paramTier:'7B' },
     { id:'mistralai/Mistral-Nemo-Instruct-2407',      name:'Mistral NeMo 12B Instruct',    ctx:131072, paramTier:'13B' },
     { id:'mistralai/Mixtral-8x7B-Instruct-v0.1',      name:'Mixtral 8x7B Instruct',        ctx:32768,  paramTier:'?' },
     { id:'mistralai/Mixtral-8x22B-Instruct-v0.1',     name:'Mixtral 8x22B Instruct',       ctx:65536,  paramTier:'?' },
     { id:'mistralai/Mistral-Small-3.1-24B-Instruct-2503', name:'Mistral Small 3.1 24B',    ctx:131072, paramTier:'24B' },
-    // ── Qwen ─────────────────────────────────────────────────────────────────────
+    // ── Qwen ────────────────────────────────────────────────────────────────────────
     { id:'Qwen/Qwen2.5-72B-Instruct',                 name:'Qwen 2.5 72B Instruct',        ctx:131072, paramTier:'70B' },
     { id:'Qwen/Qwen2.5-7B-Instruct',                  name:'Qwen 2.5 7B Instruct',         ctx:131072, paramTier:'7B' },
     { id:'Qwen/Qwen2.5-3B-Instruct',                  name:'Qwen 2.5 3B Instruct',         ctx:131072, paramTier:'3B' },
@@ -124,44 +123,44 @@ export const CURATED_FREE = {
     { id:'Qwen/Qwen2.5-VL-72B-Instruct',              name:'Qwen 2.5 VL 72B (Vision)',     ctx:32768,  paramTier:'70B' },
     { id:'Qwen/QwQ-32B',                              name:'QwQ 32B (Reasoning)',           ctx:131072, paramTier:'32B' },
     { id:'Qwen/Qwen3-30B-A3B',                        name:'Qwen3 30B A3B (MoE)',           ctx:131072, paramTier:'30B' },
-    // ── DeepSeek ─────────────────────────────────────────────────────────────────
+    // ── DeepSeek ────────────────────────────────────────────────────────────────────────
     { id:'deepseek-ai/DeepSeek-V3',                   name:'DeepSeek V3 (671B)',            ctx:131072, paramTier:'671B' },
     { id:'deepseek-ai/DeepSeek-R1',                   name:'DeepSeek R1 (671B · Reasoning)',ctx:131072, paramTier:'671B' },
     { id:'deepseek-ai/DeepSeek-R1-Distill-Llama-70B', name:'DeepSeek R1 Distill Llama 70B',ctx:65536,  paramTier:'70B' },
     { id:'deepseek-ai/DeepSeek-R1-Distill-Qwen-32B',  name:'DeepSeek R1 Distill Qwen 32B', ctx:65536,  paramTier:'32B' },
-    // ── Microsoft Phi ─────────────────────────────────────────────────────────────
+    // ── Microsoft Phi ─────────────────────────────────────────────────────────────────────
     { id:'microsoft/Phi-3.5-mini-instruct',           name:'Phi-3.5 Mini 3.8B Instruct',   ctx:131072, paramTier:'3B' },
     { id:'microsoft/Phi-3-mini-4k-instruct',          name:'Phi-3 Mini 3.8B (4k)',          ctx:4096,   paramTier:'3B' },
     { id:'microsoft/Phi-3-medium-4k-instruct',        name:'Phi-3 Medium 14B (4k)',         ctx:4096,   paramTier:'14B' },
-    // ── Google Gemma ──────────────────────────────────────────────────────────────
+    // ── Google Gemma ──────────────────────────────────────────────────────────────────────
     { id:'google/gemma-2-2b-it',                      name:'Gemma 2 2B IT',                 ctx:8192,   paramTier:'1B' },
     { id:'google/gemma-2-9b-it',                      name:'Gemma 2 9B IT',                 ctx:8192,   paramTier:'8B' },
     { id:'google/gemma-2-27b-it',                     name:'Gemma 2 27B IT',                ctx:8192,   paramTier:'30B' },
     { id:'google/gemma-7b-it',                        name:'Gemma 7B IT',                   ctx:8192,   paramTier:'7B' },
-    // ── Nous Research ────────────────────────────────────────────────────────────
+    // ── Nous Research ────────────────────────────────────────────────────────────────────
     { id:'NousResearch/Hermes-3-Llama-3.1-8B',        name:'Hermes 3 Llama 3.1 8B',        ctx:131072, paramTier:'8B',  uncensored:true },
     { id:'NousResearch/Nous-Hermes-2-Mixtral-8x7B-DPO',name:'Hermes 2 Mixtral 8x7B DPO',   ctx:32768,  paramTier:'?',   uncensored:true },
-    // ── Dolphin ───────────────────────────────────────────────────────────────────
+    // ── Dolphin ─────────────────────────────────────────────────────────────────────────
     { id:'cognitivecomputations/dolphin-2.9.2-qwen2-72b', name:'Dolphin 2.9.2 Qwen2 72B',  ctx:32768,  paramTier:'70B', uncensored:true },
-    // ── HuggingFaceH4 ─────────────────────────────────────────────────────────────
+    // ── HuggingFaceH4 ─────────────────────────────────────────────────────────────────────
     { id:'HuggingFaceH4/zephyr-7b-beta',              name:'Zephyr 7B Beta',               ctx:32768,  paramTier:'7B' },
     { id:'HuggingFaceH4/zephyr-7b-alpha',             name:'Zephyr 7B Alpha',              ctx:32768,  paramTier:'7B' },
-    // ── OpenChat ──────────────────────────────────────────────────────────────────
+    // ── OpenChat ────────────────────────────────────────────────────────────────────────
     { id:'openchat/openchat-3.6-8b-20240522',         name:'OpenChat 3.6 8B',              ctx:8192,   paramTier:'8B',  uncensored:true },
-    // ── Falcon ────────────────────────────────────────────────────────────────────
+    // ── Falcon ──────────────────────────────────────────────────────────────────────────
     { id:'tiiuae/Falcon3-10B-Instruct',               name:'Falcon 3 10B Instruct',        ctx:32768,  paramTier:'13B' },
     { id:'tiiuae/Falcon3-7B-Instruct',                name:'Falcon 3 7B Instruct',         ctx:32768,  paramTier:'7B' },
     { id:'tiiuae/Falcon3-3B-Instruct',                name:'Falcon 3 3B Instruct',         ctx:32768,  paramTier:'3B' },
     { id:'tiiuae/Falcon3-1B-Instruct',                name:'Falcon 3 1B Instruct',         ctx:32768,  paramTier:'1B', uncensored:true },
-    // ── EXAONE ────────────────────────────────────────────────────────────────────
+    // ── EXAONE ───────────────────────────────────────────────────────────────────────
     { id:'LGAI-MEDIA/EXAONE-3.5-7.8B-Instruct',       name:'EXAONE 3.5 7.8B Instruct',    ctx:32768,  paramTier:'7B' },
-    // ── Cohere ────────────────────────────────────────────────────────────────────
+    // ── Cohere ──────────────────────────────────────────────────────────────────────────
     { id:'CohereForAI/c4ai-command-r-plus-08-2024',   name:'Command R+ 08-2024 (104B)',    ctx:131072, paramTier:'105B' },
     { id:'CohereForAI/c4ai-command-r7b-12-2024',      name:'Command R7B 12-2024',          ctx:131072, paramTier:'7B' },
-    // ── AllenAI ───────────────────────────────────────────────────────────────────
+    // ── AllenAI ───────────────────────────────────────────────────────────────────────
     { id:'allenai/OLMo-2-1124-13B-Instruct',          name:'OLMo 2 13B Instruct',          ctx:4096,   paramTier:'13B' },
     { id:'allenai/OLMo-2-1124-7B-Instruct',           name:'OLMo 2 7B Instruct',           ctx:4096,   paramTier:'7B' },
-    // ── SmolLM ───────────────────────────────────────────────────────────────────
+    // ── SmolLM ────────────────────────────────────────────────────────────────────────
     { id:'HuggingFaceTB/SmolLM2-1.7B-Instruct',       name:'SmolLM2 1.7B Instruct',        ctx:8192,   paramTier:'1B', uncensored:true },
     { id:'HuggingFaceTB/SmolLM2-360M-Instruct',       name:'SmolLM2 360M Instruct',        ctx:8192,   paramTier:'1B', uncensored:true },
   ]
@@ -303,7 +302,7 @@ export const API = {
             id:         m.id,
             name:       curated?.name || `${m.name || m.id} (${Math.round((m.context_length || 8192) / 1000)}k)`,
             ctx:        m.context_length || curated?.ctx || 8192,
-            paramTier:  curated?.paramTier || '?',
+            paramTier:  resolveParamTier(curated?.paramTier, m.id),
             uncensored: curated?.uncensored || false,
             type:       curated?.type || 'chat',
           };
@@ -311,11 +310,17 @@ export const API = {
         // FIX Q: exclude embedding models from live-fetched list too
         .filter(m => m.type !== 'embedding');
     } else {
-      const liveIds = new Set((data.data || []).map(m => m.id));
-      models = CURATED_FREE.huggingface
+      const live = Array.isArray(data.data) ? data.data : [];
+      const liveIds = new Set(live.map(m => m.id));
+      // Curated entries confirmed live by the provider keep their curated names and sizes.
+      const curatedLive = CURATED_FREE.huggingface
         .filter(m => m.type !== 'embedding')
         .filter(m => liveIds.has(m.id))
         .map(m => ({ ...m, live: true }));
+      // Hugging Face has no free/paid split, so live models outside the curated list are
+      // included but labelled "(unverified)" rather than presented as known-free.
+      const extras = buildLiveHuggingFaceExtras(live, new Set(CURATED_FREE.huggingface.map(m => m.id)));
+      models = [...curatedLive, ...extras];
     }
 
     const seen = new Set();
@@ -434,13 +439,22 @@ export const API = {
         err.code = 'ABORTED';
         throw err;
       }
+      // A dropped connection (fetch or the stream reader) surfaces as a TypeError. Tag it without a
+      // code so Utils.retryWithBackoff still retries it; the UI explains it once retries are spent.
+      if (error && error.name === 'TypeError' && !error.code && !error.kind) error.kind = 'NETWORK';
       throw error;
     }
   },
 
+  /**
+   * fetch with a timeout. When the timer fires first the error has code TIMEOUT (it used to look
+   * like a user cancellation). A caller-supplied signal that aborts stays an AbortError, and a
+   * network failure (fetch rejects with a TypeError) is tagged kind NETWORK.
+   */
   async fetchWithTimeout(url, options = {}, timeoutMs = 10000) {
     const timeoutCtrl = new AbortController();
-    const timeoutId   = setTimeout(() => timeoutCtrl.abort(), timeoutMs);
+    let timedOut = false;
+    const timeoutId   = setTimeout(() => { timedOut = true; timeoutCtrl.abort(); }, timeoutMs);
     const signals = [timeoutCtrl.signal];
     if (options.signal) signals.push(options.signal);
     const composedSignal = typeof AbortSignal.any === 'function'
@@ -448,6 +462,16 @@ export const API = {
       : options.signal || timeoutCtrl.signal;
     try {
       return await fetch(url, { ...options, signal: composedSignal });
+    } catch (error) {
+      const userAborted = Boolean(options.signal && options.signal.aborted);
+      if (timedOut && !userAborted) {
+        const err = new Error(`The provider did not respond within ${Math.round(timeoutMs / 1000)} s.`);
+        err.code = 'TIMEOUT';
+        err.cause = error;
+        throw err;
+      }
+      if (error && error.name === 'TypeError' && !error.code && !error.kind) error.kind = 'NETWORK';
+      throw error;
     } finally {
       clearTimeout(timeoutId);
     }

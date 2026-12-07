@@ -1,0 +1,117 @@
+/* Local (on-device) provider. Loaded after components.css so these rules win. */
+
+/* Three provider tabs instead of two. */
+.ptabs { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+/* Let a tab shrink below its label width and cut a long label with an ellipsis instead of spilling
+   into its neighbour. (flex-shrink only matters if .ptabs ever becomes a flex row; in the grid,
+   min-width: 0 on the item is what allows shrinking.) */
+.ptab { flex-shrink: 1; min-width: 0; max-width: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+
+/* text-overflow only applies to block containers. components.css makes .ptab inline-flex on small
+   screens and coarse pointers (for the 44px touch target), which silently disables the ellipsis, so
+   use a block with a 44px line box there instead. .ptab has no border, so this stays 44px tall. */
+@media (max-width: 768px), (pointer: coarse) {
+  .ptab { display: block; padding-block: 0; line-height: 44px; }
+}
+
+.local-panel { display: flex; flex-direction: column; gap: .45rem; }
+.local-drop {
+  display: flex; flex-direction: column; align-items: flex-start; gap: .4rem;
+  padding: .65rem; border-radius: var(--radius-sm);
+  border: 1.5px dashed color-mix(in srgb, var(--accent) 60%, transparent);
+  background: color-mix(in srgb, var(--accent) 7%, transparent);
+}
+.local-drop .btn:disabled { opacity: .5; cursor: not-allowed; transform: none; }
+#localStatus { font-size: .74rem; overflow-wrap: anywhere; }
+
+.model-badge.local {
+  background: color-mix(in srgb, var(--success) 14%, transparent);
+  border-color: color-mix(in srgb, var(--success) 60%, transparent);
+}
+
+html.high-contrast .local-drop { border-color: var(--fg); }
+
+/* Downloaded models panel (Local tab) */
+.lm-panel { display: flex; flex-direction: column; gap: .4rem; min-width: 0; }
+.lm-title { font-size: .72rem; letter-spacing: .06em; text-transform: uppercase; color: var(--fg-subtle); }
+.lm-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: .4rem; }
+.lm-item { display: flex; flex-direction: column; gap: .35rem; min-width: 0; padding: .55rem .65rem; background: var(--panel-2); border: 1px solid var(--border); border-radius: var(--radius-sm); }
+.lm-item.active { border-color: color-mix(in srgb, var(--success) 60%, transparent); }
+.lm-top { display: flex; align-items: flex-start; justify-content: space-between; gap: .4rem; min-width: 0; }
+.lm-name { font-size: .8rem; font-weight: 700; overflow-wrap: anywhere; min-width: 0; }
+.lm-badge { flex-shrink: 0; font-size: .62rem; font-weight: 700; padding: .1rem .45rem; border-radius: 99px; color: var(--success); border: 1px solid color-mix(in srgb, var(--success) 60%, transparent); }
+.lm-meta { font-size: .7rem; color: var(--fg-muted); overflow-wrap: anywhere; }
+.lm-actions { display: flex; flex-wrap: wrap; gap: .35rem; }
+.lm-actions .btn { flex: 1 1 auto; justify-content: center; }
+.lm-actions .btn:disabled { opacity: .5; cursor: not-allowed; transform: none; }
+.lm-empty, .lm-storage { font-size: .72rem; color: var(--fg-muted); }
+html.high-contrast .lm-item { border-color: var(--fg); }
+
+/* Local runtime card (Stats panel) */
+.rt-note { font-size: .68rem; line-height: 1.4; color: var(--fg-subtle); }
+#localRuntimeCard .stat-row [data-tone="ok"] { color: var(--success); }
+#localRuntimeCard .stat-row [data-tone="warn"] { color: var(--warn); }
+#localRuntimeCard .stat-row [data-tone="bad"] { color: var(--danger); }
+#localRuntimeCard .stat-row [data-tone="muted"] { color: var(--fg-muted); font-weight: 600; }
+#localRuntimeCard .chart { min-height: 48px; }
+
+/* Hugging Face GGUF popup.
+   The dialog needs a definite height. A percentage max-height on .hf-box resolves against an
+   auto-height parent, so it was ignored: the box grew to its content, the list never got a bounded
+   height to scroll in, and the dialog's overflow:hidden clipped the rest. With a definite dialog
+   height, .hf-box fills it and .hf-list takes whatever is left and scrolls. */
+dialog.hf-modal {
+  width: min(720px, calc(100vw - 1.5rem));
+  height: min(85dvh, 44rem); max-height: calc(100dvh - 1.5rem);
+  padding: 0; overflow: hidden; color: var(--fg);
+  background: var(--panel-solid); border: 1px solid var(--border-2);
+  border-radius: var(--radius); box-shadow: var(--shadow);
+}
+dialog.hf-modal::backdrop { background: rgba(0, 0, 0, .6); }
+.hf-box { display: flex; flex-direction: column; gap: .7rem; padding: .9rem 1.1rem; height: 100%; box-sizing: border-box; overflow: hidden; }
+.hf-box > :not(.hf-list) { flex-shrink: 0; }
+.hf-head { display: flex; align-items: center; justify-content: space-between; gap: .5rem; }
+.hf-list {
+  display: flex; flex-direction: column; gap: .45rem; flex: 1; min-height: 0;
+  overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; scrollbar-width: thin;
+}
+.hf-row {
+  display: flex; align-items: center; justify-content: space-between; gap: .6rem; width: 100%;
+  padding: .6rem .75rem; text-align: left; color: var(--fg); font: inherit; cursor: pointer;
+  background: var(--panel-2); border: 1px solid var(--border); border-radius: var(--radius-sm);
+}
+.hf-row:hover { border-color: var(--accent); }
+.hf-row:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+.hf-row strong { font-size: .84rem; overflow-wrap: anywhere; }
+.hf-file { cursor: default; }
+.hf-file:hover { border-color: var(--border); }
+.hf-tags { display: flex; flex-wrap: wrap; gap: .3rem; margin-top: .25rem; }
+.hf-tag { font-size: .66rem; padding: .1rem .45rem; border-radius: 99px; border: 1px solid var(--border-2); color: var(--fg-muted); }
+.hf-tag.warn { color: var(--warn); border-color: color-mix(in srgb, var(--warn) 55%, transparent); }
+.hf-notice { padding: .5rem .75rem; border-radius: var(--radius-sm); border: 1px solid var(--border-2); font-size: .78rem; line-height: 1.4; overflow-wrap: anywhere; }
+.hf-notice.error { color: var(--danger); border-color: color-mix(in srgb, var(--danger) 55%, transparent); background: color-mix(in srgb, var(--danger) 10%, transparent); }
+.hf-notice.warning { color: var(--warn); border-color: color-mix(in srgb, var(--warn) 55%, transparent); background: color-mix(in srgb, var(--warn) 10%, transparent); }
+.hf-notice.success { color: var(--success); border-color: color-mix(in srgb, var(--success) 55%, transparent); background: color-mix(in srgb, var(--success) 10%, transparent); }
+.hf-progress { display: flex; flex-direction: column; gap: .4rem; padding: .65rem .75rem; border-radius: var(--radius-sm); border: 1px solid var(--accent); background: var(--accent-glow); }
+.hf-progress-row { display: flex; justify-content: space-between; gap: .5rem; font-size: .78rem; flex-wrap: wrap; }
+.hf-bar { height: 6px; border-radius: 99px; background: var(--border); overflow: hidden; }
+.hf-bar > div { height: 100%; width: 0; background: var(--accent); border-radius: 99px; transition: width .3s ease; }
+.hf-progress .btn { align-self: flex-start; }
+
+html.high-contrast .hf-row, html.high-contrast dialog.hf-modal { border-color: var(--fg); }
+
+@media (max-width: 640px) {
+  .ptab { padding-inline: .25rem; }
+  .hf-row { flex-direction: column; align-items: stretch; }
+  /* File rows keep name/tags beside the button so more than one fits on screen. */
+  .hf-file { flex-direction: row; align-items: center; }
+  .hf-file > div { min-width: 0; flex: 1; }
+  .hf-file .btn { flex-shrink: 0; }
+}
+
+/* Narrow phones (about 320-400px): the drawer is ~260-280px wide, so each of the three tabs is
+   ~70px. A slightly smaller label keeps "OpenRouter" inside its own tab; if it still does not fit,
+   the ellipsis above cuts it cleanly instead of overlapping the next tab. */
+@media (max-width: 400px) {
+  .ptab { font-size: .72rem; padding-inline: .15rem; letter-spacing: -.01em; }
+}

@@ -22,7 +22,9 @@
   <link rel="stylesheet" href="css/layout.css">
   <link rel="stylesheet" href="css/components.css">
   <link rel="stylesheet" href="css/modals.css">
+  <link rel="stylesheet" href="css/local.css">
   <link rel="stylesheet" href="css/pwa-safe-area.css">
+  <link rel="stylesheet" href="css/trust.css">
 </head>
 <body>
   <div id="chatAnnouncer" role="status" aria-live="polite" aria-atomic="true" class="sr-only" style="position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0"></div>
@@ -41,6 +43,7 @@
         <div class="ptabs" role="group" aria-label="Provider">
           <button type="button" class="ptab active" data-provider="openrouter" aria-pressed="true">OpenRouter</button>
           <button type="button" class="ptab" data-provider="huggingface" aria-pressed="false" aria-label="Hugging Face">HF</button>
+          <button type="button" class="ptab" data-provider="local" aria-pressed="false" aria-label="Local model on this device">Local</button>
         </div>
         <label for="apiKeyInput" class="sr-only" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0)">API Key</label>
         <div class="auth-row">
@@ -50,6 +53,15 @@
         <input id="apiKeyInput" type="password" placeholder="sk-or-…" autocomplete="off" spellcheck="false" aria-label="API Key">
         <button id="authBtn" class="btn btn-primary" type="button" style="width:100%">Authenticate</button>
         <div id="authHint" class="muted" style="font-size:.73rem">OpenRouter key (sk-or-…) — <a id="authHintLink" href="https://openrouter.ai/keys" target="_blank" rel="noreferrer" style="color:var(--accent-2)">Get key →</a></div>
+        <div id="localPanel" class="local-panel hidden" role="region" aria-label="Local model">
+          <input id="localFileInput" type="file" class="hidden" accept=".gguf" aria-label="GGUF model file" aria-hidden="true" tabindex="-1">
+          <div class="local-drop">
+            <button id="localPickBtn" class="btn btn-sm" type="button">📂 Load GGUF file</button>
+            <span class="muted" style="font-size:.72rem">Runs in this browser. The file is not uploaded.</span>
+          </div>
+          <div id="localStatus" class="muted" role="status" aria-live="polite">No model loaded.</div>
+          <button id="localUnloadBtn" class="btn btn-sm btn-ghost hidden" type="button">✕ Unload model</button>
+        </div>
         <div class="profiles-wrapper" style="margin-top:.25rem">
           <button id="profilesToggleBtn" class="btn btn-sm btn-ghost" aria-expanded="false" aria-controls="profilesPanel">🔑 Profiles</button>
           <div id="profilesPanel" role="region" aria-label="API key profiles"></div>
@@ -164,10 +176,12 @@
         <button id="scrollToBottom" type="button" title="Scroll to bottom" aria-label="Scroll to bottom">↓</button>
       </div>
       <div id="composerWrap">
+        <div id="quickActions" class="quick-actions" role="group" aria-label="Quick actions" hidden></div>
         <div class="composer-box">
           <textarea id="userInput" class="composer-textarea" placeholder="Send a message…" aria-label="Message input" rows="1"></textarea>
+          <div class="composer-context"><span id="composerPersonaBadge" class="persona-badge" title="Active persona: Assistant"><span class="persona-badge-icon" aria-hidden="true">🤖</span> <span class="persona-badge-label">Assistant</span></span><span id="contextPill" class="context-pill" data-level="ok" title="About 0% of this model's context window (estimated at 4 characters per token).">~0 / 8.2k tokens</span></div>
           <div class="composer-footer">
-            <div class="composer-meta"><span id="charCount" class="char-count">0</span><span id="modelLabelInline" class="model-inline"></span></div>
+            <div class="composer-meta"><span id="charCount" class="char-count">0</span><span id="modelLabelInline" class="model-inline"></span><span id="dataSourceTag" class="data-source-tag" data-kind="remote" title="Your messages are sent to OpenRouter over HTTPS.">OpenRouter · Remote API</span></div>
             <div class="composer-btns">
               <input id="fileInput" type="file" class="hidden" accept=".txt,.md,.json,.csv,.py,.js,.ts,.tsx,.jsx,.html,.css,.xml,.yml,.yaml,.toml,.sh,.sql,.log" multiple aria-hidden="true">
               <button id="attachBtn" class="btn btn-ghost btn-icon" type="button" title="Attach text files" aria-label="Attach text files">📎</button>
