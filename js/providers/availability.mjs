@@ -159,7 +159,7 @@ const toNumber = (v) => (v === null || v === undefined || v === '' ? NaN : Numbe
 /** Free = `:free` suffix, or BOTH prices present and exactly zero. Missing prices are not free. */
 export function isFreeModel(model) {
   if (!model?.id) return false;
-  if (String(model.id).endsWith(':free')) return true;
+  if (model.isFree === true || model.id === 'openrouter/free' || String(model.id).endsWith(':free')) return true;
   const prompt = toNumber(model.pricing?.prompt);
   const completion = toNumber(model.pricing?.completion);
   return Number.isFinite(prompt) && Number.isFinite(completion) && prompt === 0 && completion === 0;

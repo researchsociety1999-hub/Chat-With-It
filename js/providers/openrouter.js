@@ -72,12 +72,13 @@ export const openRouterAdapter = {
 
   /**
    * @param {string|null} token
-   * @param {{ curated?: Array, signal?: AbortSignal }} [opts]
+   * @param {{ curated?: Array, signal?: AbortSignal, includePaid?: boolean }} [opts]
    */
   async listModels(token, opts = {}) {
     const curated = opts.curated || [];
     const curatedMap = Object.fromEntries(curated.map((m) => [m.id, m]));
     const freeCurated = curated.filter((m) => m.type !== 'embedding' && isFreeModel(m));
+    const includePaid = opts.includePaid === true;
 
     if (!token) {
       return dedupeAndSort(
@@ -106,7 +107,7 @@ export const openRouterAdapter = {
 
       const data = await response.json();
       const models = (data.data || [])
-        .filter((m) => isFreeModel(m) && !isEmbedding(m))
+        .filter((m) => (includePaid || isFreeModel(m)) && !isEmbedding(m))
         .map((m) => normalizeModel(m, 'openrouter', curatedMap[m.id]));
 
       return dedupeAndSort(models.length ? models : freeCurated.map((m) => normalizeModel(m, 'openrouter', m)));

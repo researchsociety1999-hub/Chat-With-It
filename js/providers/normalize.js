@@ -1,3 +1,5 @@
+import { isFreeModel } from './availability.mjs';
+
 /**
  * Normalize heterogeneous provider model payloads into NormalizedModel.
  */
@@ -49,6 +51,10 @@ export function normalizeModel(raw, providerId, curated = null) {
     type,
     live: raw.live !== undefined ? !!raw.live : true,
   };
+
+  if (providerId === 'openrouter') {
+    model.isFree = isFreeModel(raw) || isFreeModel(curated);
+  }
 
   if (pricing && (Number.isFinite(pricing.prompt) || Number.isFinite(pricing.completion))) {
     model.pricing = pricing;

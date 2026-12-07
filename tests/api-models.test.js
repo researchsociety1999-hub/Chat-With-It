@@ -8,6 +8,7 @@ describe('free provider model discovery', () => {
     AppState._apiKey = '';
     AppState._hfToken = '';
     AppState.currentProvider = 'openrouter';
+    AppState.showPaidModels = false;
     vi.restoreAllMocks();
   });
 
@@ -19,6 +20,7 @@ describe('free provider model discovery', () => {
     expect(models.length).toBeGreaterThan(0);
     // 'openrouter/free' is OpenRouter's free router: free by routing, not by a ':free' suffix.
     expect(models.every(model => model.id.endsWith(':free') || model.id === 'openrouter/free')).toBe(true);
+    expect(models.some(model => model.id === 'openrouter/free')).toBe(true);
     expect(globalThis.fetch).not.toHaveBeenCalled();
   });
 
@@ -36,6 +38,26 @@ describe('free provider model discovery', () => {
     const models = await API.fetchModels('openrouter');
 
     expect(models.map(model => model.id)).toEqual(['provider/free-model:free']);
+  });
+
+  it('lists paid OpenRouter chat models only when the opt-in is enabled and retains their prices', async () => {
+    AppState.apiKey = 'sk-' + 'x'.repeat(20);
+    globalThis.fetch = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({ data: [
+        { id: 'provider/free-model:free', name: 'Free Model', pricing: { prompt: '0', completion: '0' } },
+        { id: 'provider/paid-model', name: 'Paid Model', pricing: { prompt: '0.000001', completion: '0.000002' } },
+        { id: 'provider/embedding', name: 'Embedding', pricing: { prompt: '0.000001', completion: '0.000002' }, architecture: { modality: 'text->embedding' } },
+      ] }),
+    });
+
+    AppState.showPaidModels = false;
+    expect((await API.fetchModels('openrouter')).map(model => model.id)).toEqual(['provider/free-model:free']);
+
+    AppState.showPaidModels = true;
+    const models = await API.fetchModels('openrouter');
+    expect(models.map(model => model.id)).toEqual(['provider/free-model:free', 'provider/paid-model']);
+    expect(models.find(model => model.id === 'provider/paid-model').pricing).toEqual({ prompt: 0.000001, completion: 0.000002 });
   });
 
   it('keeps curated Hugging Face models confirmed live and adds other live models as unverified', async () => {

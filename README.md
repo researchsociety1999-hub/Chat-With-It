@@ -38,7 +38,7 @@ The app is **framework-free modular JavaScript** (no React, no TypeScript, no co
 |---|---|
 | No backend | Eliminates server-side key and conversation exposure |
 | Vanilla JS + esbuild | Keeps the surface area small, fast, and auditable |
-| Free-model discovery | Lowers the barrier to trying frontier models |
+| Free-first model discovery | Free models are listed by default; paid or unpriced OpenRouter models require an explicit opt-in |
 | On-device Local mode (wllama) | Lets you chat with a GGUF model without any provider; the engine and model files still come from public hosts (see Privacy) |
 | Personas | Gives users a clear starting job-to-be-done |
 | Local history (7-day TTL, always saved today) | Balances convenience with privacy |
@@ -64,7 +64,7 @@ Or use the live site: https://chat-with-it.vercel.app (`npm run build` runs on V
 1. Open the app
 2. Choose OpenRouter, Hugging Face, or Local
 3. For OpenRouter or Hugging Face, paste your API key (kept in session memory unless you save a Profile). For Local, load a `.gguf` file or tap "Get from Hugging Face"; no key is needed
-4. Pick a model and chat
+4. Pick a model and chat. OpenRouter is free-only by default; enable **Include paid / unpriced** to browse the full chat catalog
 
 ---
 
@@ -87,8 +87,10 @@ Workflow: [Deploy status](https://github.com/researchsociety1999-hub/Chat-With-I
 
 ### Chat
 - OpenRouter + Hugging Face providers, plus on-device Local mode
-- Free-model discovery only on OpenRouter (`:free` suffix and zero pricing) — paid models are not listed
-- Availability gate + ask-first free-model suggestions on failure
+- OpenRouter model discovery is free-only by default (`:free` suffix or verified zero pricing); paid/unpriced chat models require **Include paid / unpriced**
+- The opt-in shows per-million-token rates when available and labels unknown prices; embeddings are never listed
+- Availability gate and model-failure suggestions always use verified free models, even when paid models are visible
+- Upstream model overloads return an ask-first free alternative; the app never silently changes models or selects a paid fallback
 - Streaming responses with stop control (Stop discards partial output)
 - Personas: Assistant, Tutor, Creative Writer, Code Reviewer, Debate Coach
 - Text file attachments (.txt, .md, .json, .csv, code files)
@@ -108,7 +110,7 @@ Workflow: [Deploy status](https://github.com/researchsociety1999-hub/Chat-With-I
 
 ### Session tools
 - Live token / context usage and session stats
-- Honest cost label for free models (`Cost unavailable` / free — never invents prices)
+- Honest cost labels for free and paid models; paid rates are shown per token in usage stats and per million tokens in the picker
 - Export Markdown / JSON / TXT / PDF / clipboard
 - Local chat history (7-day TTL). Note: the code currently persists history unconditionally; an opt-out is tracked as an open decision (audit N5).
 
@@ -170,6 +172,19 @@ ChatWithIt/
 `AppState` (exported from `js/state.js`) is the single source of truth for provider, model, temperature, maxTokens, generationControlsEnabled, theme, and UI flags. Non-sensitive prefs are loaded from / written to localStorage key `cwiState` (**API keys are intentionally excluded**). There is no React context, Redux, or observable library.
 
 Service worker `sw.js` precaches the app shell. Any change to JS/CSS that must reach existing installed PWAs requires incrementing `CACHE_NAME`.
+
+### Provider and routing flow
+
+- `App` in `js/app.js` owns provider/model controls, refreshes the catalog, and coordinates sends.
+- `API.fetchModels` in `js/api.js` loads the provider catalog. OpenRouter's default view accepts only `:free` IDs or models with both prices explicitly zero; the opt-in adds paid and unpriced chat models. Hugging Face keeps its separate live/curated model policy.
+- OpenRouter catalog entries carry `isFree` and pricing metadata. `js/model-gate.js` syncs the mixed visible list into the availability gate without inventing zero prices; the gate indexes only verified free models.
+- `js/providers/routing.mjs` independently filters free candidates before suggesting an alternative. An upstream overload is surfaced to the user with a free alternative; switching requires an explicit action.
+- The registered provider adapters in `js/providers/` implement the same free-default/explicit-paid contract for future migration from the current `API` runtime path.
+- `showPaidModels` is a non-sensitive preference stored in `cwiState`; it defaults to `false`. API keys remain excluded from that state.
+
+### Overload and rate-limit errors
+
+`This model is temporarily overloaded` means the selected model's upstream provider returned an overload/rate-limit response (HTTP 429); it is distinct from the account-level OpenRouter free-tier request limit. The app cools down that model for 60 seconds and offers a free alternative for the user to select. Other options are to wait and retry, or use another currently available free model. Paid models may be shown by opt-in, but are never selected automatically as a fallback.
 
 ---
 

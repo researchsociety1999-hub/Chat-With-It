@@ -37,6 +37,7 @@ export const AppState = {
   // Models & Settings
   selectedModel: 'none',
   selectedModelB: 'none',
+  showPaidModels: false,
   allModels: [],
   modelContextMap: {},
   currentPersonaPrompt: 'You are a helpful AI assistant. Be concise, accurate, and developer-friendly. Use Markdown formatting in your responses.',
@@ -198,6 +199,7 @@ export const AppState = {
         if (parsed.generationControlsEnabled !== undefined) this.generationControlsEnabled = !!parsed.generationControlsEnabled;
         if (parsed.currentPersonaPrompt)       this.currentPersonaPrompt = parsed.currentPersonaPrompt;
         if (parsed.paramFilter)                this.paramFilter          = parsed.paramFilter;
+        if (parsed.showPaidModels !== undefined) this.showPaidModels      = !!parsed.showPaidModels;
         if (parsed.selectedModel && parsed.selectedModel !== 'none') {
           this.selectedModel = parsed.selectedModel;
         }
@@ -217,6 +219,7 @@ export const AppState = {
         generationControlsEnabled: this.generationControlsEnabled,
         currentPersonaPrompt: this.currentPersonaPrompt,
         paramFilter:          this.paramFilter,
+        showPaidModels:       this.showPaidModels,
         selectedModel:        this.selectedModel,
         // Intentionally excluding: apiKey, hfToken, chatHistory
       };

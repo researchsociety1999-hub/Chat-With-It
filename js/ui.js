@@ -492,7 +492,9 @@ export const UI = {
     if (el) el.textContent = String(remaining);
     const banner = this.el('freeTierHint');
     if (banner && AppState.currentProvider === 'openrouter') {
-      banner.textContent = `Free models only · local sends left this minute: ${remaining}. OpenRouter may also enforce ~20/min and ~50/day without credits.`;
+      banner.textContent = AppState.showPaidModels
+        ? `Paid and unpriced models are visible. Check each model's rate; automatic fallback stays free-only. OpenRouter may enforce ~20/min and ~50/day without credits.`
+        : `Free models only · local sends left this minute: ${remaining}. OpenRouter may also enforce ~20/min and ~50/day without credits.`;
     }
   },
 

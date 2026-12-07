@@ -13,6 +13,7 @@
  * @property {boolean} [uncensored]
  * @property {'chat'|'embedding'|'other'} [type]
  * @property {boolean} [live]         - Present in live catalog when known
+ * @property {boolean} [isFree]       - Verified OpenRouter free-tier classification when available
  * @property {Object} [pricing]       - { prompt?: number, completion?: number } per token if known
  * @property {string[]} [capabilities] - e.g. ['tools','vision','reasoning']
  */

@@ -252,7 +252,10 @@ export const API = {
       // FIX Q: filter out embedding-only models from the curated fallback
       models = (CURATED_FREE[providerName] || [])
         .filter(m => m.type !== 'embedding')
-        .filter(m => providerName !== 'openrouter' || isOpenRouterFreeModel(m));
+        .filter(m => providerName !== 'openrouter' || isOpenRouterFreeModel(m))
+        .map(m => providerName === 'openrouter'
+          ? { ...m, isFree: isOpenRouterFreeModel(m) }
+          : m);
     } else {
       try {
         const headers = {
@@ -273,7 +276,9 @@ export const API = {
         }
 
         const data = await response.json();
-        models = this.processModels(data, providerName);
+        models = this.processModels(data, providerName, {
+          includePaid: providerName === 'openrouter' && AppState.showPaidModels,
+        });
       } catch (err) {
         console.warn('Model fetch failed:', err.message);
         throw err;
@@ -288,24 +293,35 @@ export const API = {
     return models;
   },
 
-  processModels(data, providerName) {
+  processModels(data, providerName, { includePaid = false } = {}) {
     const curatedMap = {};
     (CURATED_FREE[providerName] || []).forEach(m => { curatedMap[m.id] = m; });
     let models = [];
 
     if (providerName === 'openrouter') {
       models = (data.data || [])
-        .filter(model => isOpenRouterFreeModel(model) && !isEmbeddingModel(model))
+        .filter(model => (includePaid || isOpenRouterFreeModel(model)) && !isEmbeddingModel(model))
         .map(m => {
           const curated = curatedMap[m.id];
-          return {
+          const model = {
             id:         m.id,
             name:       curated?.name || `${m.name || m.id} (${Math.round((m.context_length || 8192) / 1000)}k)`,
             ctx:        m.context_length || curated?.ctx || 8192,
             paramTier:  resolveParamTier(curated?.paramTier, m.id),
             uncensored: curated?.uncensored || false,
             type:       curated?.type || 'chat',
+            isFree:     isOpenRouterFreeModel(m),
           };
+          const prompt = m.pricing?.prompt;
+          const completion = m.pricing?.completion;
+          if (
+            prompt !== null && prompt !== undefined && prompt !== '' &&
+            completion !== null && completion !== undefined && completion !== '' &&
+            Number.isFinite(Number(prompt)) && Number.isFinite(Number(completion))
+          ) {
+            model.pricing = { prompt: Number(prompt), completion: Number(completion) };
+          }
+          return model;
         })
         // FIX Q: exclude embedding models from live-fetched list too
         .filter(m => m.type !== 'embedding');
@@ -516,7 +532,7 @@ export const API = {
       return { available: true, prompt: p, completion: c };
     }
     // Free / unknown pricing — be honest
-    if (model?.id && (String(model.id).endsWith(':free') || (p === 0 && c === 0))) {
+    if (model?.id && (model.isFree === true || String(model.id).endsWith(':free') || (p === 0 && c === 0))) {
       return { available: false, label: 'Free (provider may still rate-limit)' };
     }
     return { available: false, label: 'Cost unavailable' };

@@ -26,12 +26,13 @@ export const ModelGate = createAvailabilityGate({ curated: CURATED_FREE.openrout
 /** Keep the gate's live free index in sync with the app model list (OpenRouter only). */
 export function syncGateFromModels(models) {
   if (!Array.isArray(models) || !models.length) return { ok: false };
-  // App models are already free-filtered; map to catalog-shaped entries.
+  // The picker may include paid models; preserve verified pricing and free status.
   return ModelGate.ingestCatalog(models.map((m) => ({
     id: m.id,
     name: m.name,
     context_length: m.ctx,
-    pricing: m.pricing || { prompt: '0', completion: '0' },
+    pricing: m.pricing,
+    isFree: m.isFree,
     type: m.type,
   })));
 }

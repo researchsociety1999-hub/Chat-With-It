@@ -189,6 +189,9 @@ input[type="range"]::-moz-range-thumb { width: 16px; height: 16px; border-radius
 .gen-toggle input:checked + .gen-toggle-track::after { transform: translateX(16px); }
 .gen-toggle input:focus-visible + .gen-toggle-track { box-shadow: var(--focus-ring); }
 .gen-toggle-label { font-size: .72rem; font-weight: 700; color: var(--fg-muted); min-width: 1.5rem; }
+#paidModelsControl[hidden], #paidModelsNotice[hidden] { display: none !important; }
+.model-catalog-toggle { margin: .45rem 0 .25rem; }
+.model-catalog-notice { margin: 0 0 .45rem; font-size: .7rem; line-height: 1.4; }
 #genControlsPanel.hidden { display: none !important; }
 @media (prefers-reduced-motion: reduce) { .gen-toggle-track, .gen-toggle-track::after { transition: none; } }
 html.high-contrast .gen-toggle-track { border: 2px solid var(--fg); background: #000; }

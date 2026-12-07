@@ -45,6 +45,7 @@ export const App = {
       window.DOMPurify = DOMPurify;
 
       this.setupProviderListeners();
+      this.syncModelCatalogControls();
       this.setupAuthListeners();
       this.buildParamFilter();
       this.setupModelListeners();
@@ -153,6 +154,7 @@ export const App = {
         if (!AppState.isValidProvider(provider)) return;
         AppState.currentProvider = provider;
         AppState.persistState();
+        this.syncModelCatalogControls();
 
         document.querySelectorAll('.ptab').forEach(b => {
           b.classList.toggle('active', b.dataset.provider === provider);
@@ -226,6 +228,21 @@ export const App = {
   }
 },
 
+  syncModelCatalogControls() {
+    const openRouterActive = AppState.currentProvider === 'openrouter';
+    const control = UI.el('paidModelsControl');
+    const notice = UI.el('paidModelsNotice');
+    const toggle = UI.el('showPaidModelsToggle');
+    const tierHint = UI.el('freeTierHint');
+    if (control) control.hidden = !openRouterActive;
+    if (toggle) toggle.checked = AppState.showPaidModels;
+    if (notice) notice.hidden = !openRouterActive || !AppState.showPaidModels;
+    if (tierHint) {
+      tierHint.hidden = !openRouterActive;
+      if (openRouterActive) UI.updateRateLimitInfo(AppState.getRemainingRequests());
+    }
+  },
+
   setupModelListeners() {
     UI.el('modelSelect').addEventListener('change', (e) => {
       AppState.selectedModel = e.target.value;
@@ -240,11 +257,27 @@ export const App = {
       const model = AppState.allModels.find(m => m.id === AppState.selectedModel);
       if (model) {
         const ctxK = model.ctx ? `${(model.ctx / 1000).toFixed(0)}k ctx` : '';
-        UI.el('modelMeta').textContent = [model.paramTier, ctxK, model.uncensored ? '🔓 uncensored' : ''].filter(Boolean).join(' · ');
+        const priceInfo = AppState.currentProvider === 'openrouter'
+          ? (model.isFree ? 'Free' : model.pricing ? 'Paid · price shown in list' : 'Price unknown · may be paid')
+          : '';
+        UI.el('modelMeta').textContent = [model.paramTier, ctxK, priceInfo, model.uncensored ? '🔓 uncensored' : ''].filter(Boolean).join(' · ');
         UI.updateModelLabel(model.name);
+        UI.updateCostInfo(API.estimateCost(model));
         AppState.modelContextMap[model.id] = model.ctx || 8192;
       }
     });
+
+    const paidModelsToggle = UI.el('showPaidModelsToggle');
+    if (paidModelsToggle) {
+      paidModelsToggle.checked = AppState.showPaidModels;
+      paidModelsToggle.addEventListener('change', () => {
+        const previousModel = AppState.selectedModel;
+        AppState.showPaidModels = paidModelsToggle.checked;
+        AppState.persistState();
+        this.syncModelCatalogControls();
+        this.refreshModels(previousModel);
+      });
+    }
   },
 
   // FIX B3: returns true when models actually loaded, false otherwise (not
@@ -304,7 +337,9 @@ export const App = {
         pick.paramTier,
         ctxK,
         pick.uncensored ? '🔓 uncensored' : '',
-        AppState.currentProvider === 'openrouter' ? 'free only' : '',
+        AppState.currentProvider === 'openrouter'
+          ? (pick.isFree ? 'Free model' : pick.pricing ? 'Paid model · price shown in list' : 'Price unknown · may be paid')
+          : '',
       ].filter(Boolean).join(' · ');
       UI.updateCostInfo(API.estimateCost(pick));
       sel.classList.remove('loading', 'error');
@@ -338,7 +373,14 @@ export const App = {
       opt.value = m.id;
       const cooldownSecs = AppState.modelCooldownSecondsLeft(m.id);
       const cooldownTag  = cooldownSecs > 0 ? ` ⏳ ${cooldownSecs}s` : '';
-      opt.textContent = m.name + (m.uncensored ? ' 🔓' : '') + cooldownTag;
+      const priceTag = AppState.currentProvider === 'openrouter'
+        ? (m.isFree
+          ? ' · Free'
+          : m.pricing
+            ? ` · $${new Intl.NumberFormat(undefined, { maximumSignificantDigits: 3 }).format(m.pricing.prompt * 1_000_000)}/M in · $${new Intl.NumberFormat(undefined, { maximumSignificantDigits: 3 }).format(m.pricing.completion * 1_000_000)}/M out`
+            : ' · Price unknown')
+        : '';
+      opt.textContent = m.name + priceTag + (m.uncensored ? ' 🔓' : '') + cooldownTag;
       if (m.id === AppState.selectedModel) opt.selected = true;
       sel.appendChild(opt);
     });

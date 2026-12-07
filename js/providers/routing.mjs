@@ -1,3 +1,5 @@
+import { isFreeModel } from './availability.mjs';
+
 /**
  * Free-model routing helpers.
  * Rule-based only — never suggests paid models. Future learned routing can
@@ -68,7 +70,7 @@ export function pickFreeModel(models, opts = {}) {
   const { intent = 'general', exclude = [], isUsable = () => true } = opts;
   const skip = new Set(exclude);
   const usable = (Array.isArray(models) ? models : []).filter(
-    (m) => m?.id && !skip.has(m.id) && isUsable(m.id) && m.type !== 'embedding',
+    (m) => m?.id && isFreeModel(m) && !skip.has(m.id) && isUsable(m.id) && m.type !== 'embedding',
   );
   if (!usable.length) return null;
   usable.sort((a, b) => scoreFreeModel(b, intent) - scoreFreeModel(a, intent));

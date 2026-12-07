@@ -71,6 +71,12 @@
         <button class="card-title sidebar-section-toggle" data-icon="🤖" title="Model" aria-label="Open Model settings" type="button">Model</button>
         <label for="paramFilter" class="sr-only" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0)">Parameter filter</label>
         <select id="paramFilter" aria-label="Parameter filter"></select>
+        <label id="paidModelsControl" class="gen-toggle model-catalog-toggle" title="Include paid and unpriced OpenRouter models" hidden>
+          <input type="checkbox" id="showPaidModelsToggle" aria-label="Show paid and unpriced OpenRouter models">
+          <span class="gen-toggle-track" aria-hidden="true"></span>
+          <span class="gen-toggle-label">Include paid / unpriced</span>
+        </label>
+        <p id="paidModelsNotice" class="model-catalog-notice muted" role="note" hidden>Paid or unpriced models may incur charges. Automatic fallback and suggestions remain free-only.</p>
         <label for="searchInput" class="sr-only" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0)">Search models</label>
         <input id="searchInput" type="search" placeholder="🔍 Search models…" aria-label="Search models">
         <div id="modelFilterHint" class="muted" style="font-size:.72rem"></div>

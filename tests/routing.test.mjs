@@ -35,6 +35,20 @@ describe('free-model routing', () => {
     expect(alt.id).not.toBe('deepseek/deepseek-r1:free');
   });
 
+  it('never suggests paid models when the visible catalog includes them', () => {
+    const paidCoder = {
+      id: 'vendor/paid-coder',
+      name: 'Paid Coder',
+      ctx: 131072,
+      paramTier: '70B',
+      pricing: { prompt: 0.00001, completion: 0.00002 },
+    };
+    const alt = suggestFreeAlternative([...models, paidCoder], 'failed/model', { intent: 'coding' });
+
+    expect(alt.id).not.toBe(paidCoder.id);
+    expect(alt.id).toMatch(/:free$/);
+  });
+
   it('scores :free ids above non-free when otherwise equal', () => {
     const a = scoreFreeModel({ id: 'x/y:free', ctx: 8192 }, 'general');
     const b = scoreFreeModel({ id: 'x/y', ctx: 8192 }, 'general');

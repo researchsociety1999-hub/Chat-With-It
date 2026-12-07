@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import {
   bootstrapProviders,
   getProvider,
@@ -35,6 +35,29 @@ describe('provider registry', () => {
     });
 
     expect(models.map((model) => model.id)).toEqual(['vendor/free-model:free']);
+  });
+
+  it('lists paid chat models only when the adapter opt-in is enabled', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({ data: [
+        { id: 'vendor/free-model:free', name: 'Free Model', pricing: { prompt: '0', completion: '0' } },
+        { id: 'vendor/paid-model', name: 'Paid Model', pricing: { prompt: '0.000001', completion: '0.000002' } },
+        { id: 'vendor/embed-model', name: 'Embedding', type: 'embedding', pricing: { prompt: '0.000001', completion: '0.000002' } },
+      ] }),
+    }));
+
+    try {
+      const adapter = getProvider('openrouter');
+      const freeOnly = await adapter.listModels('token', { curated: [] });
+      const all = await adapter.listModels('token', { curated: [], includePaid: true });
+
+      expect(freeOnly.map((model) => model.id)).toEqual(['vendor/free-model:free']);
+      expect(all.map((model) => model.id)).toEqual(['vendor/free-model:free', 'vendor/paid-model']);
+      expect(all.find((model) => model.id === 'vendor/paid-model').pricing).toEqual({ prompt: 0.000001, completion: 0.000002 });
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it('throws for unknown provider', () => {

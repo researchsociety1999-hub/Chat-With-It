@@ -33,6 +33,16 @@ describe('application state behavior', () => {
     expect(saved).not.toHaveProperty('hfToken');
   });
 
+  it('persists the paid-model visibility opt-in', () => {
+    AppState.showPaidModels = true;
+    AppState.persistState();
+    expect(JSON.parse(localStorage.getItem('cwiState')).showPaidModels).toBe(true);
+
+    AppState.showPaidModels = false;
+    AppState.loadPersistedState();
+    expect(AppState.showPaidModels).toBe(true);
+  });
+
   it('rejects invalid messages and caps history at MAX_HISTORY', () => {
     expect(AppState.addMessage('user', '')).toBe(false);
     expect(AppState.addMessage('user', 'first')).toBe(true);
