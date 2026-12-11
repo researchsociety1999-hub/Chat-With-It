@@ -87,12 +87,13 @@ Workflow: [Deploy status](https://github.com/researchsociety1999-hub/Chat-With-I
 
 ### Chat
 - OpenRouter + Hugging Face providers, plus on-device Local mode
+- Independent local conversations with create, switch, search, rename, pin, and delete
 - OpenRouter model discovery is free-first by default (`:free` suffix or verified zero pricing); paid/unpriced chat models require **Include paid / unpriced**
 - The opt-in shows per-million-token rates when available and labels unknown prices; embeddings are never listed
 - Availability gate and model-failure suggestions always use verified free models, even when paid models are visible
 - Upstream model overloads return an ask-first free alternative; the app never silently changes models or selects a paid fallback
 - Streaming responses with stop control (Stop discards partial output)
-- Personas: Assistant, Tutor, Creative Writer, Code Reviewer, Debate Coach
+- Personas: Default, Engineer, Writer, Teacher, Debate, JSON
 - Text file attachments (.txt, .md, .json, .csv, code files)
 - Keyboard shortcuts (Enter send, Shift+Enter newline, Ctrl/Cmd+K model search)
 

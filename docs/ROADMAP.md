@@ -19,6 +19,10 @@ Constraint: **OpenRouter defaults to free models** (`:free` or verified zero pri
 | Six themes + high-contrast + reduced motion | Yes |
 | PWA / service worker | Yes |
 | Local history (7-day TTL) | Yes |
+| Independent local conversations | Yes |
+| Conversation search / rename / pin / delete | Yes |
+| History saving toggle and clear-all workflow | Yes |
+| Six canonical personas | Yes |
 | Vitest suite | Yes |
 | Privacy / security docs | Yes |
 

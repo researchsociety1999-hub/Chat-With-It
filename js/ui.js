@@ -190,6 +190,23 @@ export const UI = {
     this._updateScrollBtn();
   },
 
+  renderConversationHistory() {
+    const body = this.el('chatBody');
+    const welcome = this.el('welcome');
+    if (body) {
+      Array.from(body.children).forEach(child => { if (child !== welcome) child.remove(); });
+    }
+    if (welcome) {
+      welcome.classList.toggle('hidden', AppState.chatHistory.length > 0);
+    }
+    AppState.chatHistory.forEach(message => {
+      if (message?.role === 'user' || message?.role === 'assistant') this.appendMessage(message.role, message.content);
+    });
+    this.updateStats(AppState.totalPromptTokens, AppState.totalCompletionTokens);
+    this.updateContextBar();
+    this._updateScrollBtn();
+  },
+
   // Confirm modal — native <dialog> opened with showModal(), so the browser
   // provides top-layer stacking, an inert background, focus containment and Escape.
   // Cancel is the default focus target (the non-destructive action) and focus is
@@ -252,6 +269,58 @@ export const UI = {
     if (typeof dlg.showModal === 'function') dlg.showModal();
     else dlg.setAttribute('open', '');
     cancelBtn.focus();
+    return dlg;
+  },
+
+  renameModal(currentTitle, onSubmit) {
+    const opener = document.activeElement;
+    const dlg = document.createElement('dialog');
+    dlg.className = 'confirm-box rename-box';
+    dlg.setAttribute('aria-label', 'Rename conversation');
+    const label = document.createElement('label');
+    label.className = 'rename-label';
+    label.textContent = 'Conversation title';
+    const input = document.createElement('input');
+    input.type = 'text';
+    input.maxLength = 80;
+    input.value = currentTitle;
+    input.setAttribute('aria-label', 'Conversation title');
+    const actions = document.createElement('div');
+    actions.className = 'confirm-actions';
+    const cancel = document.createElement('button');
+    cancel.type = 'button';
+    cancel.className = 'btn-secondary confirm-cancel';
+    cancel.textContent = 'Cancel';
+    const submit = document.createElement('button');
+    submit.type = 'button';
+    submit.className = 'btn-primary confirm-confirm';
+    submit.textContent = 'Save';
+    actions.append(cancel, submit);
+    dlg.append(label, input, actions);
+    document.body.appendChild(dlg);
+    dlg.addEventListener('close', () => {
+      dlg.remove();
+      if (opener && typeof opener.focus === 'function' && document.contains(opener)) opener.focus();
+    });
+    cancel.addEventListener('click', () => dlg.close('cancel'));
+    submit.addEventListener('click', () => {
+      const title = input.value.trim();
+      if (!title) {
+        input.focus();
+        return;
+      }
+      dlg.close('submit');
+      onSubmit(title);
+    });
+    input.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        submit.click();
+      }
+    });
+    if (typeof dlg.showModal === 'function') dlg.showModal();
+    else dlg.setAttribute('open', '');
+    input.select();
     return dlg;
   },
 

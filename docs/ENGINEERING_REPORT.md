@@ -1,5 +1,15 @@
 # Engineering report — free-models + main-screen initiative
 
+## Sprint 02 — core chat workspace
+
+- Added independent local conversations and browser-local persistence.
+- Added conversation create/search/switch/rename/pin/delete UI.
+- Added history on/off and confirmed clear-all history controls.
+- Migrated legacy `cwiChatHistory` records into versioned conversation records.
+- Replaced the old persona names with the six canonical personas.
+- Added source and state tests for conversation isolation, migration, TTL, malformed data, history settings, and persona application.
+- Final validation: 363/363 Vitest tests passed and `npm run build` passed.
+
 **Baseline commit before work:** `44413c0` (main, after docs fast-forward)  
 **Constraint:** OpenRouter is free-first; paid/unpriced models require an explicit UI opt-in. No commit/push/PR in this pass.
 
