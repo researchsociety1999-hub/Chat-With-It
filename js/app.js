@@ -50,6 +50,7 @@ export const App = {
       this.buildParamFilter();
       this.setupModelListeners();
       this.setupChatListeners();
+      this.setupConversationListeners();
       this.setupAttachListeners();
       // Load preferences
       UI.loadTheme();
@@ -154,6 +155,7 @@ export const App = {
         if (!AppState.isValidProvider(provider)) return;
         AppState.currentProvider = provider;
         AppState.persistState();
+        AppState.saveActiveConversationState();
         this.syncModelCatalogControls();
 
         document.querySelectorAll('.ptab').forEach(b => {
@@ -247,6 +249,7 @@ export const App = {
     UI.el('modelSelect').addEventListener('change', (e) => {
       AppState.selectedModel = e.target.value;
       AppState.persistState();
+      AppState.saveActiveConversationState();
 
       AppState.totalPromptTokens     = 0;
       AppState.totalCompletionTokens = 0;
@@ -414,6 +417,178 @@ export const App = {
     }, 1000);
   },
 
+  setupConversationListeners() {
+    const newBtn = UI.el('newConversationBtn');
+    const search = UI.el('conversationSearch');
+    const historyToggle = UI.el('historyEnabledToggle');
+    const clearHistory = UI.el('clearHistoryBtn');
+
+    if (historyToggle) {
+      historyToggle.checked = AppState.historyEnabled;
+      historyToggle.addEventListener('change', () => {
+        AppState.setHistoryEnabled(historyToggle.checked);
+        if (!historyToggle.checked) {
+          AppState.clearAllHistory();
+          UI.renderConversationHistory();
+        }
+        this.renderConversationList();
+        UI.toast(historyToggle.checked ? 'Conversation history saving enabled' : 'Conversation history saving disabled', 'info');
+      });
+    }
+
+    if (newBtn) {
+      newBtn.addEventListener('click', () => this.startNewConversation());
+    }
+
+    if (search) {
+      search.addEventListener('input', () => this.renderConversationList(search.value));
+    }
+
+    if (clearHistory) {
+      clearHistory.addEventListener('click', () => {
+        UI.confirmModal(
+          'Clear all saved conversations and chat history from this device?',
+          () => {
+            AppState.clearAllHistory();
+            UI.renderConversationHistory();
+            this.renderConversationList();
+            UI.toast('All conversation history cleared', 'info');
+          },
+          { confirmLabel: 'Clear all history', cancelLabel: 'Cancel' }
+        );
+      });
+    }
+
+    this.renderConversationList();
+  },
+
+  renderConversationList(query = '') {
+    const list = UI.el('conversationList');
+    if (!list) return;
+    const needle = String(query || '').trim().toLowerCase();
+    const conversations = AppState.conversations
+      .slice()
+      .filter(conversation => {
+        if (!needle) return true;
+        const messageText = (conversation.messages || []).map(m => m.content).join(' ');
+        return `${conversation.title} ${messageText}`.toLowerCase().includes(needle);
+      })
+      .sort((a, b) => Number(b.pinned) - Number(a.pinned) || b.updatedAt - a.updatedAt);
+
+    list.innerHTML = '';
+    if (!conversations.length) {
+      const empty = document.createElement('div');
+      empty.className = 'conversation-empty';
+      empty.textContent = needle ? 'No matching conversations' : 'No saved conversations';
+      list.appendChild(empty);
+      return;
+    }
+
+    for (const conversation of conversations) {
+      const item = document.createElement('div');
+      item.className = 'conversation-item';
+      item.setAttribute('role', 'listitem');
+      if (conversation.id === AppState.activeConversationId) item.classList.add('active');
+
+      const main = document.createElement('button');
+      main.type = 'button';
+      main.className = 'conversation-main';
+      main.setAttribute('aria-current', conversation.id === AppState.activeConversationId ? 'true' : 'false');
+      const title = document.createElement('span');
+      title.className = 'conversation-title';
+      title.textContent = conversation.pinned ? `📌 ${conversation.title}` : conversation.title;
+      const meta = document.createElement('span');
+      meta.className = 'conversation-meta';
+      meta.textContent = `${conversation.messages.length} message${conversation.messages.length === 1 ? '' : 's'} · ${this.formatConversationTime(conversation.updatedAt)}`;
+      main.append(title, meta);
+      main.addEventListener('click', () => this.switchConversation(conversation.id));
+
+      const actions = document.createElement('div');
+      actions.className = 'conversation-actions';
+      const pin = document.createElement('button');
+      pin.type = 'button';
+      pin.className = 'conversation-action';
+      pin.setAttribute('aria-label', conversation.pinned ? 'Unpin conversation' : 'Pin conversation');
+      pin.title = conversation.pinned ? 'Unpin' : 'Pin';
+      pin.textContent = conversation.pinned ? '●' : '○';
+      pin.addEventListener('click', () => {
+        AppState.toggleConversationPinned(conversation.id);
+        this.renderConversationList(query);
+      });
+      const rename = document.createElement('button');
+      rename.type = 'button';
+      rename.className = 'conversation-action';
+      rename.setAttribute('aria-label', `Rename ${conversation.title}`);
+      rename.title = 'Rename';
+      rename.textContent = '✎';
+      rename.addEventListener('click', () => {
+        UI.renameModal(conversation.title, titleValue => {
+          AppState.renameConversation(conversation.id, titleValue);
+          this.renderConversationList(query);
+        });
+      });
+      const remove = document.createElement('button');
+      remove.type = 'button';
+      remove.className = 'conversation-action';
+      remove.setAttribute('aria-label', `Delete ${conversation.title}`);
+      remove.title = 'Delete';
+      remove.textContent = '×';
+      remove.addEventListener('click', () => {
+        UI.confirmModal(`Delete "${conversation.title}"?`, () => {
+          AppState.deleteConversation(conversation.id);
+          UI.renderConversationHistory();
+          this.renderConversationList(query);
+          UI.toast('Conversation deleted', 'info');
+        }, { confirmLabel: 'Delete', cancelLabel: 'Cancel' });
+      });
+      actions.append(pin, rename, remove);
+      item.append(main, actions);
+      list.appendChild(item);
+    }
+  },
+
+  formatConversationTime(timestamp) {
+    const diff = Date.now() - timestamp;
+    if (diff < 60 * 1000) return 'just now';
+    if (diff < 60 * 60 * 1000) return `${Math.floor(diff / 60000)}m ago`;
+    if (diff < 24 * 60 * 60 * 1000) return `${Math.floor(diff / 3600000)}h ago`;
+    return new Date(timestamp).toLocaleDateString();
+  },
+
+  startNewConversation() {
+    if (this._sending) {
+      API.cancelRequest();
+      this._sending = false;
+      this._reqId++;
+      UI.setSendButtonState(true);
+      UI.setChatBusy(false);
+      UI.removeTyping();
+    }
+    AppState.saveActiveConversationState();
+    AppState.createConversation({ title: 'New conversation' });
+    AppState.totalPromptTokens = 0;
+    AppState.totalCompletionTokens = 0;
+    AppState.turnTokens = [];
+    AppState.chatExported = false;
+    AppState.sessionStats.messageCount = 0;
+    AppState.sessionStats.turnCount = 0;
+    UI.renderConversationHistory();
+    this.renderConversationList();
+    UI.el('userInput')?.focus();
+  },
+
+  switchConversation(id) {
+    if (!AppState.switchConversation(id)) return;
+    AppState.totalPromptTokens = 0;
+    AppState.totalCompletionTokens = 0;
+    AppState.turnTokens = [];
+    AppState.chatExported = false;
+    UI.renderConversationHistory();
+    this.renderConversationList();
+    this._restorePersonaCard();
+    this.refreshModels(AppState.selectedModel);
+  },
+
   setupChatListeners() {
     const userInput = UI.el('userInput');
 
@@ -438,6 +613,7 @@ export const App = {
     UI.el('stopBtn').addEventListener('click', () => {
       if (!this._sending) return;
       API.cancelRequest();
+      this._reqId++;
       this._sending = false;
       UI.setSendButtonState(true);
       UI.setChatBusy(false);
@@ -456,6 +632,7 @@ export const App = {
         if (!prompt) return;
         AppState.currentPersonaPrompt = prompt;
         AppState.persistState();
+        AppState.saveActiveConversationState();
         // FIX Priya: update aria-pressed on all persona cards
         document.querySelectorAll('.persona-card').forEach(c => {
           c.classList.remove('active');
@@ -482,11 +659,12 @@ export const App = {
         const chipPersona = chip.dataset.persona;
         if (chipPersona) {
           const personaMap = {
-            default:  document.querySelector('.persona-card[data-prompt*="helpful AI assistant"]'),
-            tutor:    document.querySelector('.persona-card[data-prompt*="Socratic tutor"]'),
-            creative: document.querySelector('.persona-card[data-prompt*="creative writing"]'),
-            code:     document.querySelector('.persona-card[data-prompt*="code reviewer"]'),
-            debate:   document.querySelector('.persona-card[data-prompt*="debate coach"]'),
+            default: document.querySelector('.persona-card[data-persona="default"]'),
+            engineer: document.querySelector('.persona-card[data-persona="engineer"]'),
+            writer: document.querySelector('.persona-card[data-persona="writer"]'),
+            teacher: document.querySelector('.persona-card[data-persona="teacher"]'),
+            debate: document.querySelector('.persona-card[data-persona="debate"]'),
+            json: document.querySelector('.persona-card[data-persona="json"]'),
           };
           const targetCard = personaMap[chipPersona];
           if (targetCard && !targetCard.classList.contains('active')) {
@@ -503,35 +681,41 @@ export const App = {
 
   _updateWelcomeChips(personaName) {
     const chipSets = {
-      'Assistant': [
+      'Default': [
         'Explain quantum entanglement simply',
         'Write a Python web scraper',
         'Summarise this in 3 bullet points',
         'What are the pros and cons of microservices?',
       ],
-      'Tutor': [
-        'Walk me through recursion step by step',
-        'Explain Big O notation with examples',
-        'How does gradient descent work?',
-        'Quiz me on JavaScript closures',
-      ],
-      'Creative Writer': [
-        'Write a noir opening paragraph',
-        'Give me a plot twist for my story',
-        'Describe a futuristic city in 3 sentences',
-        'Write dialogue between two rivals',
-      ],
-      'Code Reviewer': [
+      'Engineer': [
         'Review this function for edge cases',
         'What design pattern fits this problem?',
         'Spot the bug in this code',
         'How would you refactor this class?',
       ],
-      'Debate Coach': [
+      'Teacher': [
+        'Walk me through recursion step by step',
+        'Explain Big O notation with examples',
+        'How does gradient descent work?',
+        'Quiz me on JavaScript closures',
+      ],
+      'Writer': [
+        'Write a noir opening paragraph',
+        'Give me a plot twist for my story',
+        'Describe a futuristic city in 3 sentences',
+        'Write dialogue between two rivals',
+      ],
+      'Debate': [
         'Steelman the opposing argument',
         'Find the weakest point in this position',
         'How do I rebut "slippery slope"?',
         'Give me the strongest counter-argument',
+      ],
+      'JSON': [
+        'Return a JSON object describing this task',
+        'Convert this text into a JSON array',
+        'Produce a JSON schema for a user profile',
+        'Return valid JSON only',
       ],
     };
     const chips = document.querySelectorAll('.chip');
@@ -555,11 +739,13 @@ export const App = {
 
     if (this._sending) return;
     const { isRetry = false } = options;
+    if (!AppState.activeConversationId) AppState.ensureActiveConversation();
 
     const userInput = UI.el('userInput');
     const typed = userInput?.value.trim() || '';
     const text = this._buildMessageWithAttachments(typed);
     if (!text) return;
+    const conversationId = AppState.activeConversationId;
 
     if (AppState.selectedModel === 'none') {
       UI.toast('Please select a model first', 'warning');
@@ -610,7 +796,7 @@ export const App = {
 
     this._lastUserText = text;
     UI.removeRetryButton();
-    if (!resendingFailed) AppState.addMessage('user', text);
+    if (!resendingFailed) AppState.addMessageToConversation(conversationId, 'user', text);
     AppState.attachedFiles = [];
     this._renderAttachments();
     userInput.value = '';
@@ -619,7 +805,7 @@ export const App = {
     UI.showChat();
     if (!resendingFailed) UI.appendMessage('user', text);
     UI.setSendButtonState(false);
-    UI.showTyping();
+    if (AppState.activeConversationId === conversationId) UI.showTyping();
     UI.updateLiveUsage({ completionTokens: 0, streaming: true });
     UI.hideUnsavedBanner();
     this._sending = true;
@@ -646,6 +832,7 @@ export const App = {
         modelId: AppState.selectedModel,
         messages,
         onToken: (delta) => {
+          if (AppState.activeConversationId !== conversationId) return;
           if (firstToken) {
             UI.removeTyping();
             streamBubble = UI.createStreamBubble();
@@ -671,18 +858,18 @@ export const App = {
       ).catch(err => { throw err; });
 
       if (streamBubble) {
-        UI.finaliseStreamBubble(streamBubble, fullContent);
+        if (AppState.activeConversationId === conversationId) UI.finaliseStreamBubble(streamBubble, fullContent);
       } else {
         UI.removeTyping();
         const content = response?.choices?.[0]?.message?.content || '';
         fullContent = content;
-        if (fullContent) UI.appendMessage('assistant', fullContent);
+        if (fullContent && AppState.activeConversationId === conversationId) UI.appendMessage('assistant', fullContent);
       }
 
       const finalContent = fullContent || response?.choices?.[0]?.message?.content || '';
       if (finalContent) {
         if (!isRetry) AppState.recordRequest();
-        AppState.addMessage('assistant', finalContent);
+        AppState.addMessageToConversation(conversationId, 'assistant', finalContent);
         const { promptTokens, completionTokens, estimated } = API.extractTokenUsage(response);
         AppState.updateTokens(promptTokens, completionTokens);
         UI.updateStats(AppState.totalPromptTokens, AppState.totalCompletionTokens);
@@ -1340,9 +1527,20 @@ export const App = {
   _restorePersonaCard() {
     const saved = AppState.currentPersonaPrompt;
     if (!saved) return;
+    const compatibility = [
+      ['helpful AI assistant', 'default'],
+      ['Socratic tutor', 'teacher'],
+      ['creative writing', 'writer'],
+      ['code reviewer', 'engineer'],
+      ['debate coach', 'debate'],
+    ];
+    let compatibleId = null;
+    for (const [fragment, id] of compatibility) {
+      if (saved.includes(fragment)) compatibleId = id;
+    }
     let matched = false;
     document.querySelectorAll('.persona-card').forEach(card => {
-      const match = card.dataset.prompt === saved;
+      const match = card.dataset.prompt === saved || (compatibleId && card.dataset.persona === compatibleId);
       card.classList.toggle('active', match);
       card.setAttribute('aria-pressed', String(match));
       if (match) {
@@ -1355,11 +1553,11 @@ export const App = {
     if (!matched) {
       AppState.currentPersonaPrompt = AppState.defaultPersonaPrompt;
       AppState.persistState();
-      const defaultCard = document.querySelector('.persona-card[data-prompt*="helpful AI assistant"]');
+      const defaultCard = document.querySelector('.persona-card[data-persona="default"]');
       if (defaultCard) {
         defaultCard.classList.add('active');
         defaultCard.setAttribute('aria-pressed', 'true');
-        const name = defaultCard.querySelector('strong')?.textContent || 'Assistant';
+        const name = defaultCard.querySelector('strong')?.textContent || 'Default';
         UI.setPersonaLabel(name);
       }
     }

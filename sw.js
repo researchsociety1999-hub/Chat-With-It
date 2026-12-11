@@ -11,7 +11,7 @@
  * cache-first. Offline, everything falls back to the cache.
  */
 
-const CACHE_NAME = 'chatwithit-v33';
+const CACHE_NAME = 'chatwithit-v34';
 
 const PRECACHE_URLS = [
   './',

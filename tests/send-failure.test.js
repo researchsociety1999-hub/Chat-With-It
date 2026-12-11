@@ -20,6 +20,8 @@ describe('failed send: inline error, Retry and ask-first model suggestion', () =
     window.DOMPurify = {};
     App._sending = false; App._reqId = 0; App._failedSend = false;
     AppState.chatHistory = [];
+    AppState.conversations = [];
+    AppState.activeConversationId = null;
     AppState.currentProvider = 'openrouter';
     AppState.selectedModel = B;
     AppState.allModels = [{ id: A, name: 'Model A', ctx: 8192 }, { id: B, name: 'Model B', ctx: 8192 }];

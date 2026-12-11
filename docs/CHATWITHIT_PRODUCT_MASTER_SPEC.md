@@ -49,6 +49,13 @@ No future feature may introduce SaaS, account, proxy, or synchronization archite
 - Static PWA shell, web manifest, service worker, and Vercel static deployment.
 - Vitest unit and source-regression tests.
 
+### Implemented
+
+- Independent browser-local conversations with create, switch, rename, pin, delete, search, and independent messages.
+- Browser-local conversation persistence with legacy history migration and a seven-day retention policy.
+- Visible history saving control and confirmed clear-all-history workflow.
+- Canonical personas: Default, Engineer, Writer, Teacher, Debate, and JSON.
+
 ### Partial
 
 - PWA offline support covers the cached app shell, but remote and local-model downloads require network access.
@@ -143,23 +150,20 @@ Security controls include static CSP/security headers, direct HTTPS provider cal
 
 ## Six canonical personas
 
-Five personas are implemented:
+Six personas are implemented:
 
-1. Assistant — balanced general helper.
-2. Tutor — Socratic, step-by-step teaching.
-3. Creative Writer — original prose and dialogue.
-4. Code Reviewer — bugs, edge cases, maintainability.
-5. Debate Coach — arguments, steelmanning, rebuttals.
-
-The sixth canonical persona is planned:
-
-6. Research Analyst — source-aware research planning, evidence gaps, synthesis, and uncertainty. This persona is not currently represented in the UI.
+1. Default — balanced general helper.
+2. Engineer — software and technical decisions.
+3. Writer — original prose and storytelling.
+4. Teacher — step-by-step learning.
+5. Debate — arguments and steelmanned rebuttals.
+6. JSON — valid structured output where appropriate.
 
 Custom persona creation and persistence remain planned.
 
 ## Conversation and project requirements
 
-Current conversations are one active chat with persisted local history and a 200-message in-memory cap. Projects are not implemented.
+Independent browser-local conversations are implemented with create, switch, rename, pin, delete, search, and a 200-message per-conversation cap. Projects are not implemented.
 
 Future project requirements must preserve browser-only storage and include explicit project creation, renaming, deletion, project-scoped conversations, export, and a clear data-retention description. Project data must never imply server synchronization.
 

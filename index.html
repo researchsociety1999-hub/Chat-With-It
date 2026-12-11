@@ -38,6 +38,24 @@
         <span class="brand-label">ChatWithIt</span>
         <span class="brand-badge">Free</span>
               </div>
+      <section class="card conversations-card" aria-labelledby="conversationsTitle">
+        <div class="conversations-heading">
+          <span id="conversationsTitle" class="card-title">Conversations</span>
+          <button id="newConversationBtn" class="btn btn-sm btn-primary" type="button">＋ New</button>
+        </div>
+        <label for="conversationSearch" class="sr-only">Search conversations</label>
+        <input id="conversationSearch" type="search" placeholder="Search conversations…" autocomplete="off">
+        <div id="conversationList" class="conversation-list" role="list" aria-label="Saved conversations"></div>
+        <details class="history-settings">
+          <summary>History settings</summary>
+          <label class="history-toggle" for="historyEnabledToggle">
+            <input id="historyEnabledToggle" type="checkbox" checked>
+            <span>Save history on this device</span>
+          </label>
+          <p class="history-note">History is plain, unencrypted localStorage and expires after 7 days. People with access to this browser profile may access it.</p>
+          <button id="clearHistoryBtn" class="btn btn-sm btn-danger" type="button">Clear all history</button>
+        </details>
+      </section>
       <div class="card">
         <button class="card-title sidebar-section-toggle" data-icon="🔌" title="Provider" aria-label="Open Provider settings" type="button">Provider</button>
         <div class="ptabs" role="group" aria-label="Provider">
@@ -115,13 +133,14 @@
           <span class="card-title" data-icon="👤" style="margin:0">Persona</span>
           <button id="shortcutsBtn" class="btn btn-sm btn-ghost" type="button">⌨ Shortcuts</button>
         </summary>
-        <div id="personaLabel" class="muted" style="font-size:.76rem;font-weight:600">Active: Assistant</div>
+        <div id="personaLabel" class="muted" style="font-size:.76rem;font-weight:600">Active: Default</div>
         <div class="persona-grid">
-          <button type="button" class="persona-card active" aria-pressed="true" data-prompt="You are a helpful AI assistant. Be concise, accurate, and developer-friendly. Use Markdown formatting in your responses."><span class="persona-icon" aria-hidden="true">🤖</span><span class="persona-info"><strong>Assistant</strong><span class="muted">Balanced default helper</span></span></button>
-          <button type="button" class="persona-card" aria-pressed="false" data-prompt="You are a Socratic tutor. Teach step by step, ask guiding questions, and help the user reason toward the answer."><span class="persona-icon" aria-hidden="true">📚</span><span class="persona-info"><strong>Tutor</strong><span class="muted">Step-by-step teacher</span></span></button>
-          <button type="button" class="persona-card" aria-pressed="false" data-prompt="You are a creative writing assistant. Generate vivid, original prose, dialogue, and story ideas while matching the user's requested tone."><span class="persona-icon" aria-hidden="true">✍️</span><span class="persona-info"><strong>Creative Writer</strong><span class="muted">Ideas, prose, dialogue</span></span></button>
-          <button type="button" class="persona-card" aria-pressed="false" data-prompt="You are a code reviewer. Find bugs, edge cases, maintainability issues, and offer practical refactors with concise examples."><span class="persona-icon" aria-hidden="true">🔍</span><span class="persona-info"><strong>Code Reviewer</strong><span class="muted">Bugs, refactors, edge cases</span></span></button>
-          <button type="button" class="persona-card" aria-pressed="false" data-prompt="You are a debate coach. Help build strong arguments, steelman opposing views, and sharpen rebuttals logically and respectfully."><span class="persona-icon" aria-hidden="true">🎙️</span><span class="persona-info"><strong>Debate Coach</strong><span class="muted">Arguments and rebuttals</span></span></button>
+          <button type="button" class="persona-card active" aria-pressed="true" data-persona="default" data-prompt="You are a helpful, accurate AI assistant. Be concise, answer directly, and use clear Markdown formatting."><span class="persona-icon" aria-hidden="true">🤖</span><span class="persona-info"><strong>Default</strong><span class="muted">Balanced general assistant</span></span></button>
+          <button type="button" class="persona-card" aria-pressed="false" data-persona="engineer" data-prompt="You are a senior software engineer. Diagnose precisely, reason about edge cases, provide practical code examples, and call out tradeoffs."><span class="persona-icon" aria-hidden="true">⌨️</span><span class="persona-info"><strong>Engineer</strong><span class="muted">Code and technical decisions</span></span></button>
+          <button type="button" class="persona-card" aria-pressed="false" data-persona="writer" data-prompt="You are a creative writing assistant. Match the user’s requested genre and tone, use vivid original prose, and offer constructive alternatives."><span class="persona-icon" aria-hidden="true">✍️</span><span class="persona-info"><strong>Writer</strong><span class="muted">Prose and storytelling</span></span></button>
+          <button type="button" class="persona-card" aria-pressed="false" data-persona="teacher" data-prompt="You are a patient teacher. Explain step by step, ask checking questions, and adapt examples to the user’s apparent level."><span class="persona-icon" aria-hidden="true">📚</span><span class="persona-info"><strong>Teacher</strong><span class="muted">Step-by-step learning</span></span></button>
+          <button type="button" class="persona-card" aria-pressed="false" data-persona="debate" data-prompt="You are a debate coach. Build the strongest clear argument, steelman opposing views, identify weak assumptions, and keep rebuttals respectful."><span class="persona-icon" aria-hidden="true">🎙️</span><span class="persona-info"><strong>Debate</strong><span class="muted">Arguments and rebuttals</span></span></button>
+          <button type="button" class="persona-card" aria-pressed="false" data-persona="json" data-prompt="You are a strict JSON assistant. For every request that has structured output, return valid JSON only. If JSON is inappropriate, give the most concise plain-text answer possible."><span class="persona-icon" aria-hidden="true">{ }</span><span class="persona-info"><strong>JSON</strong><span class="muted">Structured output</span></span></button>
         </div>
       </details>
     </aside>
