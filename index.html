@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
   <title>ChatWithIt</title>
-  <meta name="description" content="Browser-only multi-provider AI chat. No backend. No logs. Your key never leaves your device.">
+  <meta name="description" content="Browser-only multi-provider AI chat. No ChatWithIt backend. Keys remain in browser memory unless a Profile is explicitly saved.">
   <meta name="theme-color" content="#0d0f1a" media="(prefers-color-scheme: dark)">
   <meta name="theme-color" content="#f0f4ff" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#000000" media="(prefers-contrast: more)">
@@ -169,7 +169,7 @@
           <div id="welcome" class="welcome">
             <div class="welcome-logo"><svg aria-label="ChatWithIt logo" width="48" height="48" viewBox="0 0 48 48" fill="none"><rect width="48" height="48" rx="12" fill="var(--accent)"/><path d="M12 16h24M12 24h18M12 32h12" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/></svg></div>
             <h2>Start a conversation</h2>
-            <p>Choose a model, pick a persona, and send a message. Your API key stays in memory unless you save it as a Profile, and is never logged.</p>
+            <p>Choose a model, pick a persona, and send a message. Your API key stays in memory unless you explicitly save it in a Profile. Remote prompts and credentials are sent directly to the selected provider.</p>
             <p id="welcomeHint" class="welcome-hint">To begin, add your API key in the sidebar (☰ Menu on a phone).</p>
             <div class="chips">
               <button class="chip" type="button" data-persona="default">Explain quantum entanglement simply</button>
@@ -198,7 +198,7 @@
         </div>
         <div id="attachList" class="attach-list" aria-live="polite"></div>
         <p id="freeTierHint" class="free-tier-hint muted" role="status">Free models only · OpenRouter free-tier may limit ~20 req/min and ~50 req/day without credits.</p>
-        <details class="privacy-panel" style="margin-top:.45rem"><summary>Key stays in memory by default</summary><div class="privacy-body">No backend server. Your API key and messages travel directly from your browser to the provider over HTTPS. Nothing is logged or stored on any server. If you save a Profile, that key is stored unencrypted in this browser until you delete it.</div></details>
+        <details class="privacy-panel" style="margin-top:.45rem"><summary>Key stays in memory by default</summary><div class="privacy-body">No ChatWithIt backend. Your API key and messages travel directly from your browser to the selected provider over HTTPS. The provider can receive and retain them under its own policies. If you save a Profile, that key is stored unencrypted in this browser until you delete it.</div></details>
       </div>
     </main>
     <aside id="rightPanel" class="right-panel">

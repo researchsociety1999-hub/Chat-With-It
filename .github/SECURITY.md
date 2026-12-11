@@ -41,7 +41,7 @@ Please email the repository owner directly or open a private security advisory:
 - Password Protection on deployment
 
 ### API Key Handling
-- OpenRouter API keys are **never stored server-side**
-- Keys live only in the user’s browser session (in-memory JS variable)
-- Keys are never logged, never sent to any server other than openrouter.ai
-- All API calls go directly from the browser to `https://openrouter.ai`
+- OpenRouter and Hugging Face keys are not stored server-side by ChatWithIt.
+- Keys live in browser memory by default and are cleared after the idle timeout.
+- Optional Profiles explicitly store raw keys unencrypted in this browser's `localStorage`.
+- API calls go directly from the browser to OpenRouter or Hugging Face; each provider receives the credential and chat content.

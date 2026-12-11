@@ -87,9 +87,9 @@ This audit identified several trust inconsistencies and security gaps in the Cha
 
 ### 7. API Key Storage (VERIFIED)
 
-**Finding:** API keys are stored only in memory (`AppState._apiKey`, `AppState._hfToken`), never written to localStorage. This matches the README's privacy claim.
+**Finding:** API keys are held in memory by default (`AppState._apiKey`, `AppState._hfToken`). The optional Profiles feature explicitly writes raw keys, unencrypted, to `localStorage` under `cwiProfiles`.
 
-**Status:** Verified correct. Keys are cleared on idle timeout (30 min) and page reload.
+**Status:** Verified with an explicit persistence exception. In-memory keys are cleared on idle timeout (30 min) and page reload. Saved Profiles remain until deleted or site data is cleared.
 
 ---
 
@@ -125,7 +125,7 @@ This audit identified several trust inconsistencies and security gaps in the Cha
 
 - [x] No undisclosed analytics
 - [x] Security headers present
-- [x] API keys never stored in localStorage
+- [x] API key Profile persistence explicitly disclosed and in-memory default preserved
 - [x] Rate limiting enforced
 - [x] XSS protection via DOMPurify
 - [x] CSP enforced

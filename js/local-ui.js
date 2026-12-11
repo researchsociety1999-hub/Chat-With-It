@@ -24,7 +24,7 @@ import {
 } from './providers/wllama.js';
 
 const BIG_FILE_BYTES = 4 * 1024 ** 3;
-const LOCAL_HINT = 'Running on-device \u00b7 nothing leaves this browser \u00b7 speed depends on your CPU';
+const LOCAL_HINT = 'Prompts run on-device \u00b7 engine/model downloads use external hosts \u00b7 speed depends on your CPU';
 const HIDE_WHEN_LOCAL = ['apiKeyInput', 'authBtn', 'authHint', 'clearAuthBtn'];
 
 let originalHint = null;
