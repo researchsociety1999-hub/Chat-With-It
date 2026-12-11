@@ -1,7 +1,7 @@
 # Engineering report — free-models + main-screen initiative
 
 **Baseline commit before work:** `44413c0` (main, after docs fast-forward)  
-**Constraint:** OpenRouter free models only. No commit/push/PR in this pass.
+**Constraint:** OpenRouter is free-first; paid/unpriced models require an explicit UI opt-in. No commit/push/PR in this pass.
 
 ## 1. Executive summary
 
@@ -69,7 +69,7 @@ Scope stays browser-first and free-only. No SaaS backend. No new runtime depende
 1. Manual QA across themes at 320 / 375 / 1280.
 2. Live OpenRouter probe of free models that fail after one call.
 3. Optional: prune stale curated IDs via CI `validate-models.mjs`.
-4. SaaS / extra providers remain PLANNED.
+4. Additional direct-browser providers remain an implementation possibility; SaaS/auth/billing are excluded by the permanent architecture.
 
 ## 11. Next recommendation
 

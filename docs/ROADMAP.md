@@ -1,6 +1,6 @@
 # ChatWithIt roadmap — IMPLEMENTED vs PLANNED
 
-Constraint: **OpenRouter remains free-models-only** (`:free` or zero pricing). No paid catalog in the UI.
+Constraint: **OpenRouter defaults to free models** (`:free` or verified zero pricing). Paid and unpriced models are available only through an explicit UI opt-in; automatic routing and suggestions remain free-only.
 
 ## IMPLEMENTED
 
@@ -26,14 +26,14 @@ Constraint: **OpenRouter remains free-models-only** (`:free` or zero pricing). N
 
 | Area | Notes |
 |---|---|
-| SaaS auth, multi-tenant API, billing | Requires a backend; personal mode stays |
-| Additional providers (Anthropic, Google, Ollama, …) | After free-OR reliability stays solid |
+| SaaS auth, multi-tenant API, billing | Permanently excluded; conflicts with browser-only, no-account architecture |
+| Additional providers (Anthropic, Google, Ollama, …) | Requires the no-backend provider-adapter architecture to remain direct-browser |
 | Learned / ML model routing | Interface ready via `pickFreeModel` |
 | RAG / vector store | Foundation only — not fake |
 | TypeScript strict migration | Optional; current stack is vanilla ES modules |
 | Real passphrase app lock | See `docs/decisions/app-lock.md` (cosmetic lock removed) |
-| SSO / RBAC / audit logs | Enterprise phase |
-| Daily/monthly cost totals from provider invoices | Needs SaaS or provider billing API |
+| SSO / RBAC / audit logs | Permanently excluded; conflicts with no-account, browser-only architecture |
+| Daily/monthly cost totals from provider invoices | Future provider-billing integration; must remain browser-direct and no centralized accounts |
 
 ## Known limitations (honest)
 

@@ -1,8 +1,8 @@
 # 💬 ChatWithIt
 
-### The most private way to chat with frontier AI models.
+### Privacy-first, browser-only AI workspace.
 
-**100+ free models. Zero backend. Your keys never leave your browser.**
+**Multi-model chat. Zero ChatWithIt backend. API keys remain in memory unless you explicitly save a Profile.**
 
 [![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https://github.com/researchsociety1999-hub/Chat-With-It)
 [![MIT License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
@@ -26,7 +26,7 @@ ChatWithIt is different.
 
 That is not a claim. [You can read the source.](./js/api.js) and [PRIVACY.md](./PRIVACY.md).
 
-> **Note:** Keys are not stored unless you save a Profile. Non-sensitive preferences and chat history (7-day TTL, currently always saved; see docs/decisions/history-persistence.md) stay local to your device.
+> **Note:** Keys are not persisted to `cwiState`; the only key persistence is the explicit, unencrypted Profiles feature. Non-sensitive preferences and chat history (7-day TTL, currently always saved; see docs/decisions/history-persistence.md) stay local to your device.
 
 The app is **framework-free modular JavaScript** (no React, no TypeScript, no component library). State lives in a single `AppState` object; the UI is plain DOM + CSS.
 
@@ -64,7 +64,7 @@ Or use the live site: https://chat-with-it.vercel.app (`npm run build` runs on V
 1. Open the app
 2. Choose OpenRouter, Hugging Face, or Local
 3. For OpenRouter or Hugging Face, paste your API key (kept in session memory unless you save a Profile). For Local, load a `.gguf` file or tap "Get from Hugging Face"; no key is needed
-4. Pick a model and chat. OpenRouter is free-only by default; enable **Include paid / unpriced** to browse the full chat catalog
+4. Pick a model and chat. OpenRouter is free-first by default; enable **Include paid / unpriced** to browse the full chat catalog
 
 ---
 
@@ -87,7 +87,7 @@ Workflow: [Deploy status](https://github.com/researchsociety1999-hub/Chat-With-I
 
 ### Chat
 - OpenRouter + Hugging Face providers, plus on-device Local mode
-- OpenRouter model discovery is free-only by default (`:free` suffix or verified zero pricing); paid/unpriced chat models require **Include paid / unpriced**
+- OpenRouter model discovery is free-first by default (`:free` suffix or verified zero pricing); paid/unpriced chat models require **Include paid / unpriced**
 - The opt-in shows per-million-token rates when available and labels unknown prices; embeddings are never listed
 - Availability gate and model-failure suggestions always use verified free models, even when paid models are visible
 - Upstream model overloads return an ask-first free alternative; the app never silently changes models or selects a paid fallback
@@ -106,7 +106,7 @@ Workflow: [Deploy status](https://github.com/researchsociety1999-hub/Chat-With-I
 ### Generation controls
 - On/off toggle for temperature and max-tokens
 - When off, those parameters are omitted from the provider request (provider defaults apply)
-- Values and toggle state are persisted in localStorage (`cwiState`); API keys are never persisted
+- Values and toggle state are persisted in localStorage (`cwiState`); API keys are excluded. Only explicit saved Profiles persist raw API keys in `cwiProfiles`.
 
 ### Session tools
 - Live token / context usage and session stats
@@ -212,7 +212,7 @@ Still planned (not shipped):
 - Message search across history
 - Additional providers beyond OpenRouter / Hugging Face / Local
 - Learned model routing (rule-based free routing helpers exist today)
-- Optional SaaS / multi-tenant mode (future)
+- SaaS / multi-tenant mode — permanently excluded
 
 ---
 

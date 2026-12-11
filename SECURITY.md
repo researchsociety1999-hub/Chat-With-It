@@ -4,20 +4,21 @@
 
 ChatWithIt is designed with privacy and security as core principles:
 
-- **No backend** — there is no ChatWithIt server that receives your data
-- **Keys in browser memory only** — API keys are held in JavaScript memory for the current session only. They are **never** written to `localStorage`, IndexedDB, cookies, or any server. Keys are cleared after 30 minutes of inactivity.
-- **Direct provider calls** — messages travel from your browser directly to OpenRouter or Hugging Face over HTTPS
-- **No telemetry** — zero analytics, tracking, or third-party cookies from ChatWithIt itself
-- **CSP enforced** — Content Security Policy and related security headers are set in `vercel.json`
-- **MIT licensed** — the entire codebase is auditable
+- **No ChatWithIt application backend** — the static app has no server that receives your data or proxies AI requests.
+- **Keys in browser memory by default** — API keys are held in JavaScript memory for the current session and cleared after 30 minutes of inactivity or when the tab closes. The optional Profiles feature explicitly saves a raw key unencrypted in `localStorage` (`cwiProfiles`) until the profile is deleted.
+- **Direct provider calls** — messages and credentials travel from your browser directly to OpenRouter or Hugging Face over HTTPS.
+- **No ChatWithIt telemetry** — the app itself does not run analytics or tracking pixels.
+- **CSP enforced** — Content Security Policy and related security headers are set in `vercel.json`.
+- **MIT licensed** — the entire codebase is auditable.
 
 ### What is stored locally
 
 | Data | Storage | Notes |
 |------|---------|-------|
-| API keys | Memory only | Cleared on idle timeout or page unload |
-| Theme / UI prefs | `localStorage` (`cwiState`, `cwi_theme`) | Non-sensitive |
-| Chat history | `localStorage` (`cwiChatHistory`) | 7-day TTL, user-clearable |
+| API keys | Browser memory by default; optional raw Profile in `localStorage` (`cwiProfiles`) | Memory: 30-minute idle timeout or page unload; Profiles: until deleted |
+| Theme / UI prefs | `localStorage` (`cwiState`, `cwi_theme`, `cwi_high_contrast`, `cwi_sidebar_collapsed`) | Non-sensitive preferences |
+| Chat history | `localStorage` (`cwiChatHistory`) | Plain text, 7-day TTL, clearable |
+| Local GGUF model registry | IndexedDB (`cwi-local-models`) | Metadata until deleted or site data is cleared |
 
 Provider privacy policies still apply to any data you send to OpenRouter or Hugging Face.
 

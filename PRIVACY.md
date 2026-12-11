@@ -59,6 +59,6 @@ Requests to jsDelivr and Hugging Face for Local mode happen only after you use t
 - Model files come from the repositories you choose on Hugging Face. Check each model's source and license there.
 - CSP and security headers reduce XSS and clickjacking risk; they do not replace careful use of API keys.
 
-## Future SaaS mode (planned, not implemented)
+## Permanent product boundary
 
-A future server-backed mode would introduce account data, server-side conversation storage, and different retention rules. That mode is **not** present in the current browser-only app. When it is added, this document will be updated to distinguish personal mode from SaaS mode clearly.
+ChatWithIt will remain browser-only. It does not use a ChatWithIt application backend, user-account system, centralized conversation database, cloud synchronization, or server-side AI proxy. The direct-browser-to-provider and local-first models are permanent architectural constraints, not optional deployment modes.

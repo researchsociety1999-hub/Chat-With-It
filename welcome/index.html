@@ -3,12 +3,12 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>ChatWithIt — The most private way to chat with frontier AI models</title>
-<meta name="description" content="Browser-only, multi-provider AI chat. Free models via OpenRouter and Hugging Face. No backend, no tracking, MIT licensed, installable as a PWA.">
+<title>ChatWithIt — Privacy-first browser AI workspace</title>
+<meta name="description" content="Browser-only, multi-provider AI chat. Free models via OpenRouter and Hugging Face. No ChatWithIt backend or accounts, MIT licensed, installable as a PWA.">
 <meta name="theme-color" content="#0a0a0f">
 <meta property="og:type" content="website">
-<meta property="og:title" content="ChatWithIt — Private AI chat, zero backend">
-<meta property="og:description" content="Free models. Your keys never leave your browser. Open source and installable.">
+<meta property="og:title" content="ChatWithIt — Browser-only AI workspace">
+<meta property="og:description" content="Direct browser-to-provider chat, local-first storage, and optional on-device inference. Open source and installable.">
 <meta property="og:url" content="https://chat-with-it.vercel.app/welcome">
 <meta property="og:image" content="https://chat-with-it.vercel.app/og.png">
 <meta name="twitter:card" content="summary_large_image">
@@ -249,8 +249,8 @@ html.high-contrast body{background-image:none}
   <div class="wrap grid">
     <div>
       <p class="eyebrow">Free · Open source · Installable</p>
-      <h1>The most <span class="grad">private</span> way to chat with frontier AI models.</h1>
-      <p class="lead" style="margin-top:1.3rem">Free models. Zero backend. Your keys never leave your browser. Bring an OpenRouter or Hugging Face key and start chatting in about a minute.</p>
+      <h1>A <span class="grad">privacy-first</span> way to chat with frontier AI models.</h1>
+      <p class="lead" style="margin-top:1.3rem">Free-first model discovery. No ChatWithIt backend. Keys remain in browser memory unless you explicitly save a Profile. Bring an OpenRouter or Hugging Face key and start chatting.</p>
       <div class="cta-row">
         <a class="btn primary" href="https://chat-with-it.vercel.app/">Launch ChatWithIt →</a>
         <a class="btn" href="https://github.com/researchsociety1999-hub/Chat-With-It" rel="noopener">View source</a>
@@ -341,7 +341,7 @@ html.high-contrast body{background-image:none}
     </div>
     <div class="cards">
       <article class="card rv"><div class="ico"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg></div>
-        <h3>Free-model discovery</h3><p>Browse free OpenRouter models, found by the <code>:free</code> suffix or zero pricing. Paid models are never listed. Hugging Face chat models are supported too.</p><span class="tag">OpenRouter + Hugging Face</span></article>
+        <h3>Model discovery</h3><p>OpenRouter defaults to free models, found by the <code>:free</code> suffix or verified zero pricing. Paid or unpriced models require an explicit opt-in. Hugging Face chat models are supported too.</p><span class="tag">OpenRouter + Hugging Face</span></article>
       <article class="card rv"><div class="ico"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h11M4 18h7"/></svg></div>
         <h3>Streaming with Stop</h3><p>Watch answers arrive token by token. Hit Stop any time; stopping discards the partial output.</p>
         <div class="m-stream" aria-hidden="true"><i class="b1"></i><i class="b2"></i><i class="b3"></i></div></article>
@@ -404,13 +404,13 @@ html.high-contrast body{background-image:none}
     <div class="steps">
       <div class="step rv"><span class="num" aria-hidden="true">1</span>
         <div class="ico"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg></div>
-        <h3>Pick a provider</h3><p>Choose OpenRouter or Hugging Face.</p><small>CHOOSE → UNLOCK MODELS</small></div>
+        <h3>Pick a provider</h3><p>Choose OpenRouter, Hugging Face, or Local inference.</p><small>CHOOSE → UNLOCK MODELS</small></div>
       <div class="step rv"><span class="num" aria-hidden="true">2</span>
         <div class="ico"><svg viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M8 10V7a4 4 0 018 0v3"/></svg></div>
         <h3>Paste your API key</h3><p>It stays in session memory unless you choose to save a Profile.</p><small>PASTE → STAY PRIVATE</small></div>
       <div class="step rv"><span class="num" aria-hidden="true">3</span>
         <div class="ico"><svg viewBox="0 0 24 24"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg></div>
-        <h3>Pick a free model, chat</h3><p>Search models with Ctrl/Cmd+K, choose a persona, and start.</p><small>SELECT → START</small></div>
+        <h3>Pick a model and chat</h3><p>OpenRouter defaults to free models. Search, choose a persona, and start; paid/unpriced models require opt-in.</p><small>SELECT → START</small></div>
     </div>
   </div>
 </section>
@@ -435,7 +435,7 @@ html.high-contrast body{background-image:none}
       </svg>
     </div>
     <div class="honest">
-      <div class="card rv"><h3>What stays on your device</h3><p>Preferences and chat history (7-day expiry) are stored locally. API keys are not stored unless you tap "Save current key" in Profiles.</p></div>
+      <div class="card rv"><h3>What stays on your device</h3><p>Preferences and chat history (7-day expiry) are stored locally. API keys remain in browser memory unless you explicitly save a Profile; saved profile keys are unencrypted localStorage data.</p></div>
       <div class="card rv"><h3>What we're upfront about</h3><p>A key saved in Profiles sits unencrypted in this browser's localStorage. Providers have their own data-retention terms, so review OpenRouter's and Hugging Face's policies.</p></div>
       <div class="card rv"><h3>Read it yourself</h3><p><a href="https://github.com/researchsociety1999-hub/Chat-With-It/blob/main/PRIVACY.md" rel="noopener">PRIVACY.md</a> · <a href="https://github.com/researchsociety1999-hub/Chat-With-It/blob/main/SECURITY.md" rel="noopener">SECURITY.md</a> · <a href="https://github.com/researchsociety1999-hub/Chat-With-It/blob/main/js/api.js" rel="noopener">js/api.js</a></p></div>
     </div>
@@ -496,11 +496,11 @@ npm start
     </div>
     <div class="road">
       <div class="col rv"><h3>Shipped <span>live</span></h3><ul>
-        <li>OpenRouter + Hugging Face</li><li>Streaming with Stop</li><li>5 built-in personas</li><li>Text file attachments</li><li>6 themes + high contrast</li><li>5 export formats</li><li>Installable PWA</li></ul></div>
+        <li>OpenRouter + Hugging Face + Local</li><li>Streaming with Stop</li><li>5 built-in personas</li><li>Text file attachments</li><li>6 themes + high contrast</li><li>5 export formats</li><li>Installable PWA</li></ul></div>
       <div class="col rv"><h3>Planned <span>next</span></h3><ul>
         <li>Image / drag-and-drop attach</li><li>Custom saved personas</li><li>Message search across history</li><li>Side-by-side model compare</li></ul></div>
       <div class="col rv"><h3>Exploring <span>later</span></h3><ul>
-        <li>Encrypted local history passphrase</li><li>More providers</li><li>Learned model routing</li><li>Optional SaaS / multi-tenant mode</li></ul></div>
+        <li>Encrypted local history passphrase</li><li>More direct-browser providers</li><li>Learned model routing</li><li>Research-oriented persona</li></ul></div>
     </div>
   </div>
 </section>
@@ -509,7 +509,7 @@ npm start
   <div class="wrap">
     <div class="center rv"><p class="eyebrow">FAQ</p><h2>Quick answers.</h2></div>
     <div class="faq rv">
-      <details><summary>Is it free?</summary><p>ChatWithIt is free and MIT licensed, and it lists only free models. You bring your own OpenRouter or Hugging Face key, and the provider's own limits apply.</p></details>
+      <details><summary>Is it free?</summary><p>ChatWithIt is free and MIT licensed. OpenRouter defaults to free models, with paid or unpriced models available only through an explicit opt-in. Provider limits and pricing apply.</p></details>
       <details><summary>Do I need an account?</summary><p>There is no ChatWithIt account because there is no backend. You do need an API key from OpenRouter or Hugging Face.</p></details>
       <details><summary>Where is my API key stored?</summary><p>In browser memory for the current session. If you use the optional Profiles feature and tap "Save current key", it is saved unencrypted in this browser's localStorage.</p></details>
       <details><summary>Where does my chat history go?</summary><p>History stays on your device in local storage and expires after 7 days. Messages themselves are sent only to the provider you selected.</p></details>
