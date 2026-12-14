@@ -29,7 +29,7 @@
 <body>
   <div id="chatAnnouncer" role="status" aria-live="polite" aria-atomic="true" class="sr-only" style="position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0"></div>
   <div id="toastArea" class="toast-area"></div>
-  <div id="mobileOverlay" class="mobile-overlay"></div>
+  <div id="mobileOverlay" class="mobile-overlay" role="button" tabindex="-1" aria-label="Close menu" aria-hidden="true"></div>
   <div class="app">
     <aside id="sidebar" class="sidebar">
       <div class="brand">
@@ -59,7 +59,7 @@
       <div class="card">
         <button class="card-title sidebar-section-toggle" data-icon="🔌" title="Provider" aria-label="Open Provider settings" type="button">Provider</button>
         <div class="ptabs" role="group" aria-label="Provider">
-          <button type="button" class="ptab active" data-provider="openrouter" aria-pressed="true">OpenRouter</button>
+          <button type="button" class="ptab active" data-provider="openrouter" aria-pressed="true" aria-label="OpenRouter"><span class="ptab-label-full">OpenRouter</span><span class="ptab-label-short" aria-hidden="true">OR</span></button>
           <button type="button" class="ptab" data-provider="huggingface" aria-pressed="false" aria-label="Hugging Face">HF</button>
           <button type="button" class="ptab" data-provider="local" aria-pressed="false" aria-label="Local model on this device">Local</button>
         </div>

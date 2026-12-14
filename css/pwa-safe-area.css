@@ -43,11 +43,12 @@ body {
 }
 
 /*
- * Mobile drawer: stretch top-to-bottom.
+ * Phone drawer only (≤768): stretch top-to-bottom.
  * Composer is hidden when sidebar is open - do not reserve bottom space.
  * top+bottom + height:auto is more reliable than 100dvh alone on iOS PWA.
+ * Tablet (769–1100) keeps a persistent in-flow sidebar — do not force position:fixed here.
  */
-@media (max-width: 1100px) {
+@media (max-width: 768px) {
   .sidebar,
   .sidebar.open {
     position: fixed !important;
@@ -69,10 +70,6 @@ body {
     overflow-x: hidden;
     overflow-y: auto;
     -webkit-overflow-scrolling: touch;
-  }
-
-  .mobile-overlay.show {
-    z-index: 105;
   }
 }
 
@@ -129,7 +126,7 @@ body {
     max-width: 100%;
   }
 
-  @media (max-width: 1100px) {
+  @media (max-width: 768px) {
     .sidebar,
     .sidebar.open {
       top: 0 !important;

@@ -39,8 +39,22 @@ body {
   background: var(--panel); 
   border-right: 1px solid var(--border); 
   flex-shrink: 0; 
-  scrollbar-width: thin; 
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--fg-subtle) 80%, transparent) transparent;
   z-index: 100; 
+}
+.sidebar::-webkit-scrollbar { width: 8px; }
+.sidebar::-webkit-scrollbar-track { background: transparent; }
+.sidebar::-webkit-scrollbar-thumb {
+  background: color-mix(in srgb, var(--fg-subtle) 75%, transparent);
+  border-radius: 99px;
+  border: 2px solid transparent;
+  background-clip: padding-box;
+}
+.sidebar::-webkit-scrollbar-thumb:hover {
+  background: color-mix(in srgb, var(--fg-muted) 85%, transparent);
+  background-clip: padding-box;
+  border: 2px solid transparent;
 }
 
 .main { 
@@ -122,15 +136,28 @@ body {
 .hidden { display: none !important; }
 .row { display: flex; gap: 0.5rem; align-items: center; }
 .stack { display: flex; flex-direction: column; gap: 0.5rem; }
+/* Scrim for phone drawer + mobile sheets (stats / More). Never unscoped — a stale .show must not block desktop. */
 .mobile-overlay { display: none; }
-.mobile-overlay.show { display: block; position: fixed; inset: 0; background: rgba(0,0,0,0.55); z-index: 90; animation: fadeIn 0.2s ease; }
+@media (max-width: 1100px) {
+  .mobile-overlay.show {
+    display: block;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.55);
+    z-index: 105;
+    animation: fadeIn 0.2s ease;
+  }
+}
+@media (max-width: 768px) {
+  /* Dimmed Menu/More under the drawer scrim looks broken — hide header chrome while open. */
+  body.sidebar-open .chat-header {
+    visibility: hidden;
+  }
+}
 
-@media (min-width: 1101px) {
-  .more-btn, .sidebar-close { display: none; }
-  .action-tray { display: contents; }
-  body.stats-open .app { grid-template-columns: var(--sidebar-w) 1fr var(--rp-w); }
+/* Collapsed icon-rail chrome shared by tablet + desktop */
+@media (min-width: 769px) {
   body.sidebar-collapsed .app { grid-template-columns: var(--sidebar-collapsed-w) 1fr 0; }
-  body.sidebar-collapsed.stats-open .app { grid-template-columns: var(--sidebar-collapsed-w) 1fr var(--rp-w); }
   body.sidebar-collapsed .sidebar { padding-inline: 0.5rem; overflow-y: auto; gap: 0.5rem; }
   body.sidebar-collapsed .sidebar .card { padding: 0.65rem 0.4rem; align-items: center; }
   body.sidebar-collapsed .sidebar .card > :not(.card-title):not(.sidebar-card-heading):not(summary),
@@ -149,8 +176,35 @@ body {
   body.sidebar-collapsed .brand { justify-content: center; }
 }
 
+@media (min-width: 1101px) {
+  .more-btn, .sidebar-close { display: none; }
+  .action-tray { display: contents; }
+  body.stats-open .app { grid-template-columns: var(--sidebar-w) 1fr var(--rp-w); }
+  body.sidebar-collapsed.stats-open .app { grid-template-columns: var(--sidebar-collapsed-w) 1fr var(--rp-w); }
+}
+
+/* Tablet: persistent sidebar in the grid, no modal drawer/scrim */
+@media (min-width: 769px) and (max-width: 1100px) {
+  .app { grid-template-columns: var(--sidebar-w) 1fr; }
+  body.sidebar-collapsed .app { grid-template-columns: var(--sidebar-collapsed-w) 1fr; }
+  .sidebar {
+    display: flex;
+    position: relative;
+    top: auto;
+    left: auto;
+    bottom: auto;
+    height: 100dvh;
+    max-height: none;
+    width: auto;
+    z-index: 100;
+    box-shadow: none;
+    background: var(--panel);
+  }
+  .sidebar.open { animation: none; }
+  .sidebar-close { display: none; }
+}
+
 @media (max-width: 1100px) {
-  .app { grid-template-columns: 1fr; }
   .right-panel { display: none; }
   .right-panel.open {
     display: flex;
@@ -173,7 +227,6 @@ body {
   .brand { min-width: 0; }
   .brand-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .more-btn { display: inline-flex; min-height: 44px; padding: 0 0.85rem; border-radius: 999px; }
-  .sidebar-close { display: inline-flex; flex-shrink: 0; }
   .action-tray {
     display: none;
     position: fixed;
@@ -202,6 +255,16 @@ body {
   #scrollToBottom { bottom: 0.75rem; right: 0.75rem; }
   dialog { width: min(500px, calc(100vw - 1.5rem)); max-height: min(85dvh, 100%); overflow: auto; }
   .msg-bubble table { display: block; max-width: 100%; overflow-x: auto; }
+  .msg-col { max-width: min(88%, 620px); }
+  .chat-body { padding: 1rem 0.85rem; }
+  .chat-header { padding: 0.7rem 0.85rem; }
+  #composerWrap { padding: 0.65rem 0.85rem; padding-bottom: calc(0.65rem + env(safe-area-inset-bottom,0px) + var(--keyboard-inset, 0px)); }
+}
+
+/* Phone: modal drawer + scrim */
+@media (max-width: 768px) {
+  .app { grid-template-columns: 1fr; }
+  .sidebar-close { display: inline-flex; flex-shrink: 0; }
   .sidebar {
     display: none;
     position: fixed;
@@ -211,7 +274,7 @@ body {
     height: auto;
     max-height: none;
     width: var(--sidebar-w);
-    z-index: 100;
+    z-index: 110;
     box-shadow: var(--shadow);
     background: var(--panel-solid);
     overflow-y: auto;
@@ -219,10 +282,6 @@ body {
   }
   .sidebar.open { display: flex; animation: slideIn 0.22s ease; }
   body.sidebar-open #composerWrap { display: none; }
-  .msg-col { max-width: min(88%, 620px); }
-  .chat-body { padding: 1rem 0.85rem; }
-  .chat-header { padding: 0.7rem 0.85rem; }
-  #composerWrap { padding: 0.65rem 0.85rem; padding-bottom: calc(0.65rem + env(safe-area-inset-bottom,0px) + var(--keyboard-inset, 0px)); }
 }
 
 @media (max-width: 640px) {

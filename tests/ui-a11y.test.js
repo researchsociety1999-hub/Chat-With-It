@@ -87,21 +87,42 @@ describe('theme contrast (AA 4.5:1)', () => {
 
 describe('overlay state', () => {
   beforeEach(() => {
-    window.matchMedia = vi.fn(q => ({ matches: q.includes('max-width'), media: q, addEventListener() {}, removeEventListener() {} }));
+    // Phone viewport: both max-width: 768 and max-width: 1100 match.
+    window.matchMedia = vi.fn(q => {
+      const max = q.match(/max-width:\s*(\d+)/);
+      const min = q.match(/min-width:\s*(\d+)/);
+      let matches = false;
+      if (max && min) matches = 390 <= Number(max[1]) && 390 >= Number(min[1]);
+      else if (max) matches = 390 <= Number(max[1]);
+      else if (min) matches = 390 >= Number(min[1]);
+      return { matches, media: q, addEventListener() {}, removeEventListener() {} };
+    });
     document.body.className = '';
     document.body.innerHTML = `<div class="main"><button id="moreBtn" aria-expanded="false">More</button></div>
-      <div id="mobileOverlay"></div><aside id="sidebar"></aside><aside id="rightPanel"></aside>
+      <div id="mobileOverlay" role="button" aria-label="Close menu" aria-hidden="true"></div><aside id="sidebar"></aside><aside id="rightPanel"></aside>
       <div id="actionTray"><button id="t1">One</button></div>`;
   });
-  it('action tray makes the page behind it inert on mobile and restores on close', () => {
+  it('action tray makes the page behind it inert on phone and restores on close', () => {
     UI.toggleActionTray();
     expect(document.body.classList.contains('actions-open')).toBe(true);
     expect(document.getElementById('sidebar').hasAttribute('inert')).toBe(true);
     expect(document.getElementById('mobileOverlay').classList.contains('show')).toBe(true);
+    expect(document.getElementById('mobileOverlay').getAttribute('aria-hidden')).toBe('false');
     UI.closeActionTray({ restoreFocus: true });
     expect(document.getElementById('sidebar').hasAttribute('inert')).toBe(false);
     expect(document.getElementById('mobileOverlay').classList.contains('show')).toBe(false);
+    expect(document.getElementById('mobileOverlay').getAttribute('aria-hidden')).toBe('true');
     expect(document.getElementById('moreBtn').getAttribute('aria-expanded')).toBe('false');
+  });
+});
+
+describe('overlay markup', () => {
+  it('ships as a labelled dismiss control that starts hidden from AT', () => {
+    const doc = new DOMParser().parseFromString(readFileSync('index.html', 'utf8'), 'text/html');
+    const overlay = doc.getElementById('mobileOverlay');
+    expect(overlay.getAttribute('role')).toBe('button');
+    expect(overlay.getAttribute('aria-label')).toBe('Close menu');
+    expect(overlay.getAttribute('aria-hidden')).toBe('true');
   });
 });
 

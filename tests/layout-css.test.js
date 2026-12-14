@@ -26,9 +26,17 @@ describe('mobile action tray layering', () => {
   it('sits above the backdrop overlay, the drawer and the Stats sheet', () => {
     const tray = zIndex(pwa, '.action-tray');
     expect(tray).toBe(150);
-    expect(tray).toBeGreaterThan(zIndex(pwa, '.mobile-overlay.show'));
+    // Overlay .show is phone-scoped in layout.css (not pwa) so a stale class cannot block desktop.
+    expect(tray).toBeGreaterThan(zIndex(layout, '.mobile-overlay.show'));
     expect(tray).toBeGreaterThan(zIndex(pwa, '.sidebar.open'));
     expect(tray).toBeGreaterThan(zIndex(layout, '.right-panel.open'));
+  });
+
+  it('scopes the overlay to mobile widths and the drawer to phone widths', () => {
+    expect(layout).toMatch(/@media \(max-width: 1100px\)\s*\{[^}]*\.mobile-overlay\.show\s*\{/);
+    expect(layout).toMatch(/@media \(min-width: 769px\) and \(max-width: 1100px\)\s*\{[\s\S]*?\.sidebar\s*\{[^}]*position:\s*relative/);
+    expect(pwa).toMatch(/@media \(max-width: 768px\)\s*\{\s*\.sidebar,\s*\.sidebar\.open\s*\{/);
+    expect(pwa).not.toMatch(/@media \(max-width: 1100px\)\s*\{\s*\.sidebar,\s*\.sidebar\.open\s*\{/);
   });
 
   it('the header does not trap the fixed tray (no backdrop-filter, no stacking context) at phone widths', () => {
@@ -70,6 +78,12 @@ describe('provider tab labels', () => {
     expect(tab).toMatch(/overflow:\s*hidden/);
     expect(tab).toMatch(/white-space:\s*nowrap/);
     expect(tab).toMatch(/text-overflow:\s*ellipsis/);
+  });
+
+  it('swaps OpenRouter to a short label when the tab row is narrow', () => {
+    expect(local).toMatch(/\.ptabs\s*\{[^}]*container-type:\s*inline-size/);
+    expect(local).toMatch(/@container ptabs \(max-width: 280px\)\s*\{[\s\S]*?\.ptab-label-full\s*\{[^}]*display:\s*none/);
+    expect(local).toMatch(/@container ptabs \(max-width: 280px\)\s*\{[\s\S]*?\.ptab-label-short\s*\{[^}]*display:\s*inline/);
   });
 
   it('use a block layout with a 44px line box on small screens and coarse pointers', () => {

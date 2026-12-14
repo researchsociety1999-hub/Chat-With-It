@@ -51,7 +51,7 @@ function refreshModelList() {
 function closeDrawerIfOpen() {
   try {
     const sidebar = $('sidebar');
-    if (sidebar && sidebar.classList.contains('open') && window.matchMedia('(max-width: 1100px)').matches) UI.toggleSidebar();
+    if (sidebar && sidebar.classList.contains('open') && window.matchMedia('(max-width: 768px)').matches) UI.toggleSidebar();
   } catch (_) { /* never let a layout nicety break model loading */ }
 }
 

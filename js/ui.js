@@ -102,7 +102,8 @@ export const UI = {
   },
 
   loadSidebarState() {
-    if (!window.matchMedia('(min-width: 1101px)').matches) return;
+    // Tablet + desktop share the collapsible rail; phone uses a modal drawer instead.
+    if (!window.matchMedia('(min-width: 769px)').matches) return;
     try {
       document.body.classList.toggle('sidebar-collapsed', localStorage.getItem('cwi_sidebar_collapsed') === 'true');
     } catch (_) {}
@@ -591,6 +592,8 @@ export const UI = {
   },
 
   _isMobile() { return window.matchMedia('(max-width: 1100px)').matches; },
+  /** Phone drawer + scrim only. Tablet (769–1100) keeps a persistent sidebar. */
+  _isPhone() { return window.matchMedia('(max-width: 768px)').matches; },
 
   // Focus the first candidate that actually takes focus (hidden elements silently refuse it).
   _focusFirst(candidates) {
@@ -602,21 +605,19 @@ export const UI = {
     return false;
   },
 
-  // While a mobile drawer/sheet is open, everything behind it is inert: no Tab, click or
-  // screen-reader access to the page underneath. Desktop panels are non-modal, so nothing is inert.
+  // While a phone drawer or mobile sheet is open, everything behind it is inert: no Tab, click or
+  // screen-reader access to the page underneath. Desktop/tablet sidebars are non-modal.
   _syncInert() {
     const q = (sel) => document.querySelector(sel);
     const all = [q('.main'), this.el('sidebar'), this.el('rightPanel'), q('.main-wrapper'), this.el('composerWrap'), q('.header-left')];
     const inertSet = new Set();
-    if (this._isMobile()) {
-      const sidebarOpen = this.el('sidebar')?.classList.contains('open');
-      const statsOpen = document.body.classList.contains('stats-open');
-      const actionsOpen = document.body.classList.contains('actions-open');
-      if (sidebarOpen) { inertSet.add(q('.main')); inertSet.add(this.el('rightPanel')); }
-      else if (statsOpen) { inertSet.add(q('.main')); inertSet.add(this.el('sidebar')); }
-      else if (actionsOpen) {
-        [q('.main-wrapper'), this.el('composerWrap'), q('.header-left'), this.el('sidebar'), this.el('rightPanel')].forEach(el => inertSet.add(el));
-      }
+    const sidebarOpen = this._isPhone() && this.el('sidebar')?.classList.contains('open');
+    const statsOpen = this._isMobile() && document.body.classList.contains('stats-open');
+    const actionsOpen = this._isMobile() && document.body.classList.contains('actions-open');
+    if (sidebarOpen) { inertSet.add(q('.main')); inertSet.add(this.el('rightPanel')); }
+    else if (statsOpen) { inertSet.add(q('.main')); inertSet.add(this.el('sidebar')); }
+    else if (actionsOpen) {
+      [q('.main-wrapper'), this.el('composerWrap'), q('.header-left'), this.el('sidebar'), this.el('rightPanel')].forEach(el => inertSet.add(el));
     }
     all.forEach(el => { if (el) el.toggleAttribute('inert', inertSet.has(el)); });
   },
@@ -629,7 +630,7 @@ export const UI = {
     this.el('statsBtn')?.setAttribute('aria-expanded', String(isOpen));
     if (isOpen) {
       this.closeActionTray();
-      if (this._isMobile() && this.el('sidebar')?.classList.contains('open')) {
+      if (this._isPhone() && this.el('sidebar')?.classList.contains('open')) {
         this.toggleSidebar();
       }
       this.updateStats(AppState.totalPromptTokens || 0, AppState.totalCompletionTokens || 0);
@@ -681,11 +682,21 @@ export const UI = {
   syncMobileOverlay() {
     this._syncInert();
     const overlay = this.el('mobileOverlay');
-    if (!overlay || !this._isMobile()) return;
-    const sidebarOpen = this.el('sidebar')?.classList.contains('open');
+    if (!overlay) return;
+    // Desktop never uses the scrim. Clear a stale .show so it cannot block the UI
+    // (CSS also scopes .show to max-width: 1100px as a second guard).
+    if (!this._isMobile()) {
+      overlay.classList.remove('show');
+      overlay.setAttribute('aria-hidden', 'true');
+      return;
+    }
+    // Sidebar drawer is phone-only; stats / More sheets still dim the page on tablet.
+    const sidebarOpen = this._isPhone() && this.el('sidebar')?.classList.contains('open');
     const statsOpen = document.body.classList.contains('stats-open');
     const actionsOpen = document.body.classList.contains('actions-open');
-    overlay.classList.toggle('show', Boolean(sidebarOpen || statsOpen || actionsOpen));
+    const show = Boolean(sidebarOpen || statsOpen || actionsOpen);
+    overlay.classList.toggle('show', show);
+    overlay.setAttribute('aria-hidden', String(!show));
   },
 
   bindPopover(menu, anchor) {
@@ -808,28 +819,27 @@ export const UI = {
 
   toggleSidebar() {
     const sidebar = this.el('sidebar');
-    const overlay = this.el('mobileOverlay');
     const toggle  = this.el('sidebarToggle');
     if (!sidebar) return;
 
-    const isMobile = window.matchMedia('(max-width: 1100px)').matches;
-    if (!isMobile) {
+    // Tablet + desktop: collapse to the icon rail. Phone: modal drawer + scrim.
+    if (!this._isPhone()) {
       this.collapseSidebarDesktop();
-      if (overlay) overlay.classList.remove('show');
       document.body.classList.remove('sidebar-open');
+      sidebar.classList.remove('open');
       if (toggle) {
         toggle.setAttribute('aria-expanded', 'false');
         toggle.setAttribute('aria-pressed', String(document.body.classList.contains('sidebar-collapsed')));
       }
       AppState.sidebarOpen = false;
+      this.syncMobileOverlay();
       return;
     }
 
     document.body.classList.remove('sidebar-collapsed');
     const isOpen = sidebar.classList.toggle('open');
     AppState.sidebarOpen = isOpen;
-    if (overlay) overlay.classList.toggle('show', isOpen);
-    if (toggle)  toggle.setAttribute('aria-expanded', String(isOpen));
+    if (toggle) toggle.setAttribute('aria-expanded', String(isOpen));
     document.body.classList.toggle('sidebar-open', isOpen);
     if (isOpen) {
       this.closeStats();
@@ -841,7 +851,7 @@ export const UI = {
   },
 
   collapseSidebarDesktop() {
-    if (!window.matchMedia('(min-width: 1101px)').matches) return;
+    if (!window.matchMedia('(min-width: 769px)').matches) return;
     const collapsed = document.body.classList.toggle('sidebar-collapsed');
     try { localStorage.setItem('cwi_sidebar_collapsed', String(collapsed)); } catch (_) {}
     const toggle = this.el('sidebarToggle');
