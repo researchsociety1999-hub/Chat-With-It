@@ -22,11 +22,11 @@ Most AI chat apps require you to trust their servers with your API keys and conv
 
 ChatWithIt is different.
 
-> **By default your API key lives only in browser memory for this session. The optional Profiles feature can save a key unencrypted in this browser's localStorage if you tap "Save current key". Keys are never sent to any server other than OpenRouter or Hugging Face, over HTTPS.**
+> **By default your API key lives only in browser memory for this session. The optional Profiles feature can save a key in this browser's localStorage if you tap "Save current key" — unencrypted by default, or encrypted with a passphrase you set (AES-GCM; a forgotten passphrase cannot be recovered). Keys are never sent to any server other than OpenRouter or Hugging Face, over HTTPS.**
 
 That is not a claim. [You can read the source.](./js/api.js) and [PRIVACY.md](./PRIVACY.md).
 
-> **Note:** Keys are not persisted to `cwiState`; the only key persistence is the explicit, unencrypted Profiles feature. Non-sensitive preferences and chat history (7-day TTL, currently always saved; see docs/decisions/history-persistence.md) stay local to your device.
+> **Note:** Keys are not persisted to `cwiState`; the only key persistence is the explicit, unencrypted Profiles feature. Non-sensitive preferences and chat history (7-day TTL, on by default with an opt-out toggle; see docs/decisions/history-persistence.md) stay local to your device.
 
 The app is **framework-free modular JavaScript** (no React, no TypeScript, no component library). State lives in a single `AppState` object; the UI is plain DOM + CSS.
 
@@ -41,7 +41,7 @@ The app is **framework-free modular JavaScript** (no React, no TypeScript, no co
 | Free-first model discovery | Free models are listed by default; paid or unpriced OpenRouter models require an explicit opt-in |
 | On-device Local mode (wllama) | Lets you chat with a GGUF model without any provider; the engine and model files still come from public hosts (see Privacy) |
 | Personas | Gives users a clear starting job-to-be-done |
-| Local history (7-day TTL, always saved today) | Balances convenience with privacy |
+| Local history (7-day TTL, on by default, opt-out toggle) | Balances convenience with privacy |
 | Health checks via GitHub Actions | Catches production regressions after every push |
 
 ---
@@ -93,6 +93,8 @@ Workflow: [Deploy status](https://github.com/researchsociety1999-hub/Chat-With-I
 - Availability gate and model-failure suggestions always use verified free models, even when paid models are visible
 - Upstream model overloads return an ask-first free alternative; the app never silently changes models or selects a paid fallback
 - Streaming responses with stop control (Stop discards partial output)
+- The model picker shows the full catalog size next to the free count (e.g. "320 models available · 15 free"), so the free-first default never hides how much is reachable via the opt-in
+- Guided first-chat onboarding: a dismissible 5-step walkthrough (provider → free key → free model → starter prompt → export); progress is kept in localStorage only
 - Personas: Default, Engineer, Writer, Teacher, Debate, JSON
 - Text file attachments (.txt, .md, .json, .csv, code files)
 - Keyboard shortcuts (Enter send, Shift+Enter newline, Ctrl/Cmd+K model search)
@@ -107,13 +109,13 @@ Workflow: [Deploy status](https://github.com/researchsociety1999-hub/Chat-With-I
 ### Generation controls
 - On/off toggle for temperature and max-tokens
 - When off, those parameters are omitted from the provider request (provider defaults apply)
-- Values and toggle state are persisted in localStorage (`cwiState`); API keys are excluded. Only explicit saved Profiles persist raw API keys in `cwiProfiles`.
+- Values and toggle state are persisted in localStorage (`cwiState`); API keys are excluded. Only explicit saved Profiles persist API keys in `cwiProfiles` — plain by default, or passphrase-encrypted if you set one.
 
 ### Session tools
 - Live token / context usage and session stats
 - Honest cost labels for free and paid models; paid rates are shown per token in usage stats and per million tokens in the picker
 - Export Markdown / JSON / TXT / PDF / clipboard
-- Local chat history (7-day TTL). Note: the code currently persists history unconditionally; an opt-out is tracked as an open decision (audit N5).
+- Local chat history (7-day TTL, on by default). History settings in the sidebar can turn saving off (which clears what is stored) or clear all history now; see docs/decisions/history-persistence.md.
 
 ### Customize & accessibility
 - Themes: Dark, Light, Violet, Ember, Forest, Aurora + system preference

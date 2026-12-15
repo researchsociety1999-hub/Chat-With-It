@@ -318,3 +318,13 @@ html[data-theme="light"] .header-actions > .dropdown > .btn:hover { background: 
   .typing-indicator span, .msg-bubble.streaming::after, #stopBtn.streaming-visible, .ctx-fill.over,
   .sidebar.open, .mobile-overlay.show, #profilesPanel { animation: none; }
 }
+
+/* Guided first-chat onboarding (js/onboarding.js) */
+.onboarding-card { border: 1px solid var(--border-2); border-radius: var(--radius); background: var(--surface-elevated); padding: 1rem 1.1rem; width: min(100%, 560px); text-align: left; }
+.onboarding-head { display: flex; justify-content: space-between; align-items: baseline; gap: .75rem; }
+.onboarding-progress { color: var(--fg-muted); font-size: .78rem; white-space: nowrap; }
+.onboarding-card p { max-width: none; margin-top: .45rem; }
+.onboarding-actions-extra { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .7rem; }
+.onboarding-actions-extra:empty { display: none; }
+.onboarding-nav { display: flex; justify-content: flex-end; gap: .5rem; margin-top: .85rem; }
+.onboarding-nav [data-onboarding="skip"] { margin-right: auto; }

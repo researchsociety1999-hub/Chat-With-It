@@ -97,7 +97,7 @@ html { transition: background-color .2s ease, color .2s ease; }
   .chat-body { padding-bottom: 1rem; }
 }
 @media (width: 375px), (width: 768px), (width: 1440px) { body { overflow-x: hidden; } }
-body { margin: 0; overflow: hidden; height: 100dvh; font-family: 'Satoshi', system-ui, sans-serif; background-color: var(--bg); color: var(--fg); }
+body { margin: 0; overflow: hidden; height: 100dvh; font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; background-color: var(--bg); color: var(--fg); }
 .app { display: grid; grid-template-columns: var(--sidebar-w) 1fr 0; height: 100dvh; overflow: hidden; }
 .sidebar { height: 100dvh; overflow-y: auto; overflow-x: hidden; display: flex; flex-direction: column; gap: .75rem; padding: 1rem .85rem; background: var(--panel); border-right: 1px solid var(--border); flex-shrink: 0; scrollbar-width: thin; z-index: 100; }
 .brand { display: flex; align-items: center; gap: .6rem; font-size: 1.15rem; font-weight: 800; letter-spacing: -.02em; color: var(--fg); padding: .1rem 0 .5rem; }

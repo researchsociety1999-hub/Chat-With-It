@@ -5,7 +5,7 @@ ChatWithIt is designed to keep as much data as possible under your control.
 ## What ChatWithIt does
 
 - **No ChatWithIt backend** — this app has no server that receives your messages or API keys.
-- **API keys stay in memory by default** — keys are held only in JavaScript memory for the current browser session and are cleared after 30 minutes of inactivity. The one exception is the optional Profiles feature: if you tap "Save current key", that key is stored **unencrypted** in this browser's `localStorage` (`cwiProfiles`) until you delete the profile. Nothing else writes keys to `localStorage`, IndexedDB, or cookies.
+- **API keys stay in memory by default** — keys are held only in JavaScript memory for the current browser session and are cleared after 30 minutes of inactivity. The one exception is the optional Profiles feature: if you tap "Save current key", that key is stored **unencrypted** in this browser's `localStorage` (`cwiProfiles`) until you delete the profile — unless you set a passphrase when saving, in which case only an AES-GCM-encrypted copy is stored and the passphrase itself is never saved anywhere. A forgotten passphrase cannot be recovered; you would re-paste the key. Nothing else writes keys to `localStorage`, IndexedDB, or cookies.
 - **Direct provider calls** — when you chat with OpenRouter or Hugging Face, your browser sends the request straight to that provider over HTTPS. Your key and your prompt go from the browser to the provider's endpoint without passing through any ChatWithIt server.
 - **On-device Local mode** — when you choose the Local tab, the model runs inside your browser tab and your messages are not sent to any provider (details below).
 - **No ChatWithIt telemetry** — the app itself does not run analytics, tracking pixels, or third-party identity services.
@@ -30,9 +30,9 @@ Downloaded model files are kept by the engine in this browser's storage for this
 
 | Data | Where | Retention |
 |------|-------|-----------|
-| API keys | Browser memory (plus `localStorage` only if you save a Profile) | Memory: cleared on idle timeout or tab close. Saved profiles: until you delete them |
+| API keys | Browser memory (plus `localStorage` only if you save a Profile, plain or passphrase-encrypted) | Memory: cleared on idle timeout or tab close. Saved profiles: until you delete them |
 | Theme, generation settings, selected model | `localStorage` (`cwiState`) | Until you clear site data |
-| Chat history (always saved in this version; includes Local-mode chats) | `localStorage` (`cwiChatHistory`) | 7-day TTL; you can clear anytime |
+| Chat history (on by default; includes Local-mode chats) | `localStorage` (`cwiChatHistory`) | 7-day TTL. Turn saving off under History settings in the sidebar (turning it off clears stored history), or use "Clear all history" anytime |
 | List of downloaded Local models | IndexedDB (`cwi-local-models`) | Until you delete the model or clear site data |
 | Downloaded model files | The engine's browser cache for this site | Until you delete the model or clear site data |
 
@@ -47,7 +47,7 @@ ChatWithIt does **not** control provider retention, logging, or training policie
 
 ## Third-party requests
 
-When the page loads, the browser requests the Satoshi typeface stylesheet from Fontshare (`api.fontshare.com`). Fontshare therefore receives the visitor's IP address and browser details, and ChatWithIt does not control its logging. No other third-party request is made by `index.html`. Self-hosting the font would remove this request.
+Loading the page makes no third-party request: the app uses your system font stack, and no analytics or tracking scripts are loaded. (Earlier versions loaded the Satoshi typeface from Fontshare; that request has been removed. Self-hosting Satoshi remains a possible follow-up.)
 
 Requests to jsDelivr and Hugging Face for Local mode happen only after you use the Local tab, as listed above.
 
@@ -55,7 +55,7 @@ Requests to jsDelivr and Hugging Face for Local mode happen only after you use t
 
 - “Private” here means *ChatWithIt does not store or intermediate your data*. It does **not** mean providers never see your prompts.
 - Local mode keeps conversation content on your device, but it does not hide the fact that your IP address contacted jsDelivr or Hugging Face.
-- Chat history, including Local-mode chats, is stored in plain `localStorage` (not encrypted). Do not use it for highly sensitive material if others share the device.
+- Chat history, including Local-mode chats, is stored in plain `localStorage` (not encrypted) while history saving is on. Turn it off under History settings if others share the device, and do not use it for highly sensitive material.
 - Model files come from the repositories you choose on Hugging Face. Check each model's source and license there.
 - CSP and security headers reduce XSS and clickjacking risk; they do not replace careful use of API keys.
 

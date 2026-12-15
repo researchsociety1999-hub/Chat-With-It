@@ -243,3 +243,6 @@ html.high-contrast .profiles-add .btn-secondary {
   color: #fff !important;
   border-color: #fff !important;
 }
+
+/* Passphrase-encrypted profile marker */
+.profile-lock { font-size: .78em; }

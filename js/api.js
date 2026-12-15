@@ -5,7 +5,8 @@
  * DATA FLOW & PRIVACY NOTE (shown in UI privacy panel):
  *  - Your API key is held ONLY in JavaScript memory (AppState) for this session.
  *  - By default it is held in memory only. The optional Profiles feature (js/profiles.js) can store it
- *    unencrypted in localStorage if the user opts in. It is never sent to any server except the provider.
+ *    in localStorage if the user opts in — unencrypted by default, or encrypted with a user
+ *    passphrase (AES-GCM) if one is set. It is never sent to any server except the provider.
  *  - Every chat message travels directly from your browser to the provider
  *    (openrouter.ai or router.huggingface.co) over HTTPS/TLS 1.3.
  *  - This app has NO backend server — there is no middleman that logs, stores,
@@ -67,6 +68,25 @@ function isOpenRouterFreeModel(model) {
 function isEmbeddingModel(model) {
   const modality = String(model?.architecture?.modality || '').toLowerCase();
   return model?.type === 'embedding' || modality.includes('embedding') || String(model?.id || '').toLowerCase().includes('embed');
+}
+
+/**
+ * Catalog size for the picker UI: how many chat models the provider actually
+ * offers vs how many are verified free. The default view is free-first, so
+ * without this the full catalog (the "100+ models" claim) is invisible until
+ * the paid/unpriced opt-in. Embedding models are excluded, matching the list.
+ * Returns null when there is no live catalog to count (curated fallback).
+ */
+export function catalogStats(data, providerName) {
+  const live = Array.isArray(data?.data) ? data.data : null;
+  if (!live) return null;
+  const chat = live.filter(m => !isEmbeddingModel(m));
+  if (providerName === 'openrouter') {
+    return { total: chat.length, free: chat.filter(m => isOpenRouterFreeModel(m)).length };
+  }
+  // Hugging Face has no free/paid split; every listed chat model is usable
+  // with a token, so total == free for display purposes.
+  return { total: chat.length, free: chat.length };
 }
 
 /**
@@ -167,6 +187,10 @@ export const CURATED_FREE = {
 };
 
 export const API = {
+  // { total, free } from the last live catalog fetch, or null for the
+  // curated no-credentials fallback. Read by the model picker count.
+  lastCatalogStats: null,
+
   getProvider(providerName = AppState.currentProvider) {
     return PROVIDERS[providerName] || PROVIDERS.openrouter;
   },
@@ -249,6 +273,8 @@ export const API = {
     let models;
 
     if (!token) {
+      // No live catalog to count; the picker shows the plain curated count.
+      this.lastCatalogStats = null;
       // FIX Q: filter out embedding-only models from the curated fallback
       models = (CURATED_FREE[providerName] || [])
         .filter(m => m.type !== 'embedding')
@@ -294,6 +320,9 @@ export const API = {
   },
 
   processModels(data, providerName, { includePaid = false } = {}) {
+    // Count the full catalog before the free-first filter hides most of it,
+    // so the picker can show "N models available · M free" by default.
+    this.lastCatalogStats = catalogStats(data, providerName);
     const curatedMap = {};
     (CURATED_FREE[providerName] || []).forEach(m => { curatedMap[m.id] = m; });
     let models = [];
