@@ -1,7 +1,7 @@
 {
   "name": "chatwithit",
   "version": "1.0.1",
-  "private": true,
+  "license": "MIT",
   "description": "ChatWithIt \u2014 privacy-first browser-only multi-provider AI chat. No backend. API keys stay in memory unless explicitly saved in a Profile.",
   "scripts": {
     "dev": "esbuild js/app.js --bundle --outfile=dist/app.js --servedir=.",
@@ -25,7 +25,6 @@
     "node": ">=16.0.0"
   },
   "dependencies": {
-    "@vercel/speed-insights": "^2.0.0",
     "dotenv": "^17.4.2",
     "marked": "^18.0.6"
   }

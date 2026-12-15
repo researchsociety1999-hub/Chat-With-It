@@ -15,7 +15,9 @@
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' rx='12' fill='%230ea5e9'/%3E%3Cpath d='M12 16h24M12 24h18M12 32h12' stroke='%23fff' stroke-width='2.5' stroke-linecap='round'/%3E%3C/svg%3E">
   <!-- FIX U: PWA manifest link -->
   <link rel="manifest" href="manifest.json">
-  <link href="https://api.fontshare.com/v2/css?f[]=satoshi@400,500,600,700&display=swap" rel="stylesheet">
+  <!-- No third-party font request: system font stack only (see css/layout.css).
+       Self-hosting Satoshi is a follow-up; loading it from Fontshare sent every
+       visitor's IP/browser details to a third party. -->
   <link rel="stylesheet" href="css/profiles.css">
   <link rel="stylesheet" href="css/variables.css">
   <link rel="stylesheet" href="css/themes.css">
@@ -190,6 +192,7 @@
             <h2>Start a conversation</h2>
             <p>Choose a model, pick a persona, and send a message. Your API key stays in memory unless you explicitly save it in a Profile. Remote prompts and credentials are sent directly to the selected provider.</p>
             <p id="welcomeHint" class="welcome-hint">To begin, add your API key in the sidebar (☰ Menu on a phone).</p>
+            <div id="onboarding" hidden></div>
             <div class="chips">
               <button class="chip" type="button" data-persona="default">Explain quantum entanglement simply</button>
               <button class="chip" type="button" data-persona="default">Write a Python web scraper</button>
@@ -217,7 +220,7 @@
         </div>
         <div id="attachList" class="attach-list" aria-live="polite"></div>
         <p id="freeTierHint" class="free-tier-hint muted" role="status">Free models only · OpenRouter free-tier may limit ~20 req/min and ~50 req/day without credits.</p>
-        <details class="privacy-panel" style="margin-top:.45rem"><summary>Key stays in memory by default</summary><div class="privacy-body">No ChatWithIt backend. Your API key and messages travel directly from your browser to the selected provider over HTTPS. The provider can receive and retain them under its own policies. If you save a Profile, that key is stored unencrypted in this browser until you delete it.</div></details>
+        <details class="privacy-panel" style="margin-top:.45rem"><summary>Key stays in memory by default</summary><div class="privacy-body">No ChatWithIt backend. Your API key and messages travel directly from your browser to the selected provider over HTTPS. The provider can receive and retain them under its own policies. If you save a Profile, that key is stored unencrypted in this browser until you delete it — unless you set a passphrase, which stores it encrypted instead.</div></details>
       </div>
     </main>
     <aside id="rightPanel" class="right-panel">

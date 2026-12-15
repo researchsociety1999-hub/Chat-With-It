@@ -10,6 +10,7 @@ import { gatedStream, syncGateFromModels, ModelGate } from './model-gate.js';
 import { suggestFreeAlternative, inferIntent } from './providers/routing.mjs';
 import { Utils } from './utils.js';
 import { Profiles } from './profiles.js';
+import { Onboarding } from './onboarding.js';
 import DOMPurify from 'dompurify';
 
 export const App = {
@@ -98,6 +99,8 @@ export const App = {
       // phone would open the virtual keyboard over the empty state before the user has acted.
       if (window.matchMedia('(pointer: fine)').matches) UI.el('userInput')?.focus({ preventScroll: true });
       UI.updateWelcomeHint();
+      // First-chat walkthrough (dismissible; hidden for returning users).
+      Onboarding.init();
 
       // state.js is not allowed to import the UI (and a bare `UI` is not a global in a module),
       // so it emits events and the app layer turns them into UI.
@@ -319,7 +322,7 @@ export const App = {
         return false;
       }
 
-      UI.updateModelCount(models.length, models.length);
+      UI.updateModelCount(models.length, models.length, API.lastCatalogStats);
       this._renderModelOptions(models, sel);
 
       const preferred = restoreModelId || AppState.selectedModel;
@@ -1207,7 +1210,7 @@ export const App = {
         ? models.filter(m => m.name.toLowerCase().includes(q) || m.id.toLowerCase().includes(q))
         : models;
 
-      UI.updateModelCount(filtered.length, models.length);
+      UI.updateModelCount(filtered.length, models.length, API.lastCatalogStats);
       this._renderModelOptions(filtered, sel);
 
       if (filtered.find(m => m.id === AppState.selectedModel)) {

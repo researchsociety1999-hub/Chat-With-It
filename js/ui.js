@@ -776,9 +776,18 @@ export const UI = {
     if (el) el.textContent = name ? `Active: ${name}` : '';
   },
 
-  updateModelCount(current, total) {
+  updateModelCount(current, total, catalog = null) {
     const el = this.el('modelCount');
     if (!el) return;
+    // With live catalog stats, show the full reachable catalog next to the
+    // free count so the free-first default doesn't hide the paid/unpriced
+    // models behind the opt-in. Search filtering still reports "x of y".
+    if (catalog && catalog.total > 0 && current === total) {
+      el.textContent = catalog.free < catalog.total
+        ? `${catalog.total} models available · ${catalog.free} free`
+        : `${catalog.total} model${catalog.total !== 1 ? 's' : ''} available`;
+      return;
+    }
     el.textContent = current === total
       ? `${current} model${current !== 1 ? 's' : ''}`
       : `${current} of ${total} models`;
