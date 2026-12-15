@@ -87,7 +87,7 @@ dialog.hf-modal::backdrop { background: rgba(0, 0, 0, .6); }
   overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; scrollbar-width: thin;
 }
 .hf-row {
-  display: flex; align-items: center; justify-content: space-between; gap: .6rem; width: 100%;
+  display: flex; align-items: center; justify-content: space-between; gap: .6rem; width: 100%; flex-shrink: 0;
   padding: .6rem .75rem; text-align: left; color: var(--fg); font: inherit; cursor: pointer;
   background: var(--panel-2); border: 1px solid var(--border); border-radius: var(--radius-sm);
 }

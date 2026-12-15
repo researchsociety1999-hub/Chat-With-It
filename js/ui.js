@@ -6,6 +6,7 @@
 
 import { AppState } from './state.js';
 import { Utils } from './utils.js';
+import { estimateContext } from './providers/context-estimate.mjs';
 
 export const UI = {
   el(id) { return document.getElementById(id); },
@@ -162,7 +163,7 @@ export const UI = {
     const banner = document.createElement('div');
     banner.id = 'unsaved-banner';
     banner.setAttribute('role', 'status');
-    banner.innerHTML = '💾 Unsaved — <button id="unsaved-export-btn" style="background:none;border:none;cursor:pointer;font-size:inherit;font-weight:800;color:inherit;text-decoration:underline;padding:0;margin-left:.2rem;">Export now</button>';
+    banner.innerHTML = '💾 Unsaved — <button id="unsaved-export-btn" type="button">Export now</button>';
     const anchor = this.el('composerWrap');
     if (anchor) anchor.parentNode.insertBefore(banner, anchor);
     this.el('unsaved-export-btn')?.addEventListener('click', () => { if (typeof onExport === 'function') onExport(); });
@@ -278,10 +279,13 @@ export const UI = {
     const dlg = document.createElement('dialog');
     dlg.className = 'confirm-box rename-box';
     dlg.setAttribute('aria-label', 'Rename conversation');
+    const inputId = `rename-conv-${++this._confirmSeq || (this._confirmSeq = 1)}`;
     const label = document.createElement('label');
     label.className = 'rename-label';
+    label.htmlFor = inputId;
     label.textContent = 'Conversation title';
     const input = document.createElement('input');
+    input.id = inputId;
     input.type = 'text';
     input.maxLength = 80;
     input.value = currentTitle;
@@ -318,6 +322,12 @@ export const UI = {
         e.preventDefault();
         submit.click();
       }
+    });
+    dlg.addEventListener('click', (e) => {
+      if (e.target !== dlg) return;
+      const r = dlg.getBoundingClientRect();
+      const inside = e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom;
+      if (!inside) dlg.close('cancel');
     });
     if (typeof dlg.showModal === 'function') dlg.showModal();
     else dlg.setAttribute('open', '');
@@ -586,9 +596,11 @@ export const UI = {
   updateDiagnostics(provider, modelId) {
     const el = this.el('stat-diag');
     if (!el) return;
-    const name = provider === 'huggingface' ? 'Hugging Face' : 'OpenRouter';
-    const freeNote = provider === 'openrouter' ? '<br>Catalog: free models only' : '';
-    el.innerHTML = `Provider: ${name}<br>Model: ${modelId === 'none' ? 'none' : modelId}${freeNote}`;
+    const name = provider === 'huggingface' ? 'Hugging Face' : provider === 'local' ? 'Local (on-device)' : 'OpenRouter';
+    const catalogNote = provider === 'openrouter'
+      ? `<br>Catalog: ${AppState.showPaidModels ? 'free + paid/unpriced' : 'free models only'}`
+      : '';
+    el.innerHTML = `Provider: ${name}<br>Model: ${modelId === 'none' ? 'none' : modelId}${catalogNote}`;
   },
 
   _isMobile() { return window.matchMedia('(max-width: 1100px)').matches; },
@@ -710,6 +722,7 @@ export const UI = {
       menu.style.right = 'auto';
       menu.style.maxHeight = 'min(70dvh, 420px)';
       menu.style.overflow = 'auto';
+      menu.style.overscrollBehavior = 'contain';
       const menuRect = menu.getBoundingClientRect();
       let top = anchorRect.bottom + 8;
       if (top + menuRect.height > window.innerHeight - 12) {
@@ -784,25 +797,32 @@ export const UI = {
       : `${current} of ${total} models`;
   },
 
-  // Context bar
+  // Context bar (aligned with composer-guidance estimateContext so header and composer agree)
   updateContextBar() {
     const bar   = this.el('ctxBar');
     const info  = this.el('ctxInfo');
     const track = this.el('ctxTrack');
-    const pct   = AppState.getContextUsage();
-    const lim   = AppState.getContextLimit();
+    const draft = this.el('userInput')?.value || '';
+    const est   = estimateContext({
+      persona: AppState.currentPersonaPrompt,
+      history: AppState.chatHistory,
+      draft,
+      limit: AppState.getContextLimit(),
+    });
+    const pct   = est.ratio;
+    const lim   = est.limit;
 
     if (bar) {
       bar.style.width = (Math.min(pct, 1) * 100).toFixed(1) + '%';
       bar.className   = 'ctx-fill' + (pct > 0.9 ? ' over' : pct > 0.75 ? ' warn' : '');
     }
     if (info) {
-      const pctUsed = Math.round(pct * 100);
+      const pctUsed = est.percent;
       const limStr  = Utils.formatTokens(lim);
       info.textContent = `${pctUsed}% of ${limStr}`;
     }
     if (track) {
-      const val = Math.round(Math.min(pct, 1) * 100);
+      const val = Math.min(est.percent, 100);
       track.setAttribute('aria-valuenow', val);
       track.setAttribute('aria-valuetext', `${val}% of context used`);
     }

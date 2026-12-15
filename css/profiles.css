@@ -29,16 +29,18 @@
 
 #profilesPanel {
   display: none;
-  position: absolute;
-  /* Anchor to the LEFT edge of the button so it never overflows right */
-  top: calc(100% + 6px);
+  position: fixed;
+  top: 0;
   left: 0;
   right: auto;
   z-index: 9999;
 
-  /* Fixed width on desktop, but never wider than the viewport */
+  /* Fixed width on desktop/tablet, bounded to viewport and scrollable so it never clips */
   width: 320px;
   max-width: calc(100vw - 24px);
+  max-height: min(70dvh, 420px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
 
   background: var(--panel-solid);
   border: 1px solid var(--border-2);
@@ -58,16 +60,17 @@
 }
 
 /* ── Mobile: bottom-sheet style when viewport is narrow ─────────────────── */
-@media (max-width: 480px) {
+@media (max-width: 768px) {
   #profilesPanel {
     /* Detach from button flow and pin to viewport bottom */
     position: fixed;
-    top: auto;
+    top: auto !important;
     bottom: calc(env(safe-area-inset-bottom, 0px) + 8px);
-    left: 12px;
-    right: 12px;
+    left: 12px !important;
+    right: 12px !important;
     width: auto;
     max-width: 100%;
+    max-height: min(70dvh, 420px);
     border-radius: 14px 14px 10px 10px;
     box-shadow: 0 -4px 32px rgba(0,0,0,0.5);
     animation: profilesSlideUp 0.2s ease;

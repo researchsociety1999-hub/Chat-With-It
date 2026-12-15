@@ -42,15 +42,21 @@ const STARTERS = {
     { id: 'counterarguments', label: 'Counterarguments', prompt: 'Give the strongest counterarguments to: ' },
     { id: 'draft-rebuttal', label: 'Draft rebuttal', prompt: 'Draft a rebuttal to this argument:\n\n' },
   ],
+  json: [
+    { id: 'format-json', label: 'Format JSON', prompt: 'Convert the following into valid, clean JSON:\n\n' },
+    { id: 'json-schema', label: 'JSON Schema', prompt: 'Produce a JSON schema for: ' },
+    { id: 'extract-fields', label: 'Extract Fields', prompt: 'Extract structured fields as valid JSON from:\n\n' },
+  ],
 };
 
-/** Map a persona label ("Code Reviewer") to a starter set; unknown or custom personas use the assistant set. */
+/** Map a persona label ("Code Reviewer" / "Engineer") to a starter set; unknown or custom personas use the assistant set. */
 export function personaKey(label) {
   const name = String(label || '').toLowerCase();
-  if (name.includes('tutor')) return 'tutor';
+  if (name.includes('tutor') || name.includes('teacher')) return 'tutor';
   if (name.includes('writer') || name.includes('creative')) return 'writer';
-  if (name.includes('review')) return 'reviewer';
+  if (name.includes('review') || name.includes('engineer')) return 'reviewer';
   if (name.includes('debate')) return 'debate';
+  if (name.includes('json')) return 'json';
   return 'assistant';
 }
 

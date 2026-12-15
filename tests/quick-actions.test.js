@@ -22,10 +22,14 @@ describe('pickQuickActions', () => {
 
   it('offers persona starters in an empty chat', () => {
     expect(labels(pickQuickActions({ persona: 'Assistant' }))).toEqual(['Explain simply', 'Summarize', 'Brainstorm']);
+    expect(labels(pickQuickActions({ persona: 'Default' }))).toEqual(['Explain simply', 'Summarize', 'Brainstorm']);
     expect(labels(pickQuickActions({ persona: 'Tutor' }))).toEqual(['Teach me', 'Quiz me', 'Check my answer']);
+    expect(labels(pickQuickActions({ persona: 'Teacher' }))).toEqual(['Teach me', 'Quiz me', 'Check my answer']);
     expect(labels(pickQuickActions({ persona: 'Creative Writer' }))).toEqual(['Story ideas', 'Change tone', 'Write dialogue']);
     expect(labels(pickQuickActions({ persona: 'Code Reviewer' }))).toEqual(['Review my code', 'Find bugs', 'Suggest tests']);
+    expect(labels(pickQuickActions({ persona: 'Engineer' }))).toEqual(['Review my code', 'Find bugs', 'Suggest tests']);
     expect(labels(pickQuickActions({ persona: 'Debate Coach' }))).toEqual(['Steelman', 'Counterarguments', 'Draft rebuttal']);
+    expect(labels(pickQuickActions({ persona: 'JSON' }))).toEqual(['Format JSON', 'JSON Schema', 'Extract Fields']);
   });
 
   it('falls back to the assistant starters for a custom or unknown persona', () => {

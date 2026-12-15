@@ -39,8 +39,8 @@
         <span class="brand-badge">Free</span>
               </div>
       <section class="card conversations-card" aria-labelledby="conversationsTitle">
-        <div class="conversations-heading">
-          <span id="conversationsTitle" class="card-title">Conversations</span>
+        <div class="conversations-heading sidebar-card-heading">
+          <button id="conversationsTitle" class="card-title sidebar-section-toggle" data-icon="💬" title="Conversations" aria-label="Open Conversations" type="button">Conversations</button>
           <button id="newConversationBtn" class="btn btn-sm btn-primary" type="button">＋ New</button>
         </div>
         <label for="conversationSearch" class="sr-only">Search conversations</label>
@@ -98,7 +98,20 @@
         <label for="searchInput" class="sr-only" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0)">Search models</label>
         <input id="searchInput" type="search" placeholder="🔍 Search models…" aria-label="Search models">
         <div id="modelFilterHint" class="muted" style="font-size:.72rem"></div>
-        <select id="modelSelect" aria-label="Model selection"><option value="none" disabled selected>— authenticate first —</option></select>
+        <div class="model-picker">
+          <select id="modelSelect" class="sr-only-select" aria-hidden="true" tabindex="-1"><option value="none" disabled selected>— authenticate first —</option></select>
+          <button id="modelPickerBtn" popovertarget="modelPickerMenu" type="button" class="model-picker-btn" aria-haspopup="listbox" aria-expanded="false" aria-controls="modelPickerList" aria-label="Model selection">
+            <span id="modelPickerText" class="model-picker-text">— authenticate first —</span>
+            <span class="model-picker-chevron" aria-hidden="true">▾</span>
+          </button>
+          <div id="modelPickerMenu" class="model-picker-menu dropdown-menu" popover>
+            <div class="model-picker-search-wrap">
+              <label for="modelPickerSearch" class="sr-only">Filter models in list</label>
+              <input id="modelPickerSearch" type="search" placeholder="Filter models…" autocomplete="off">
+            </div>
+            <div id="modelPickerList" class="model-picker-list" role="listbox" aria-label="Available models"></div>
+          </div>
+        </div>
         <div id="modelLabel" class="muted" style="font-size:.76rem;font-weight:600">No model selected</div>
         <div id="modelMeta" class="muted" style="font-size:.72rem"></div>
         <div id="modelCount" class="muted" style="font-size:.72rem">0 models</div>
@@ -191,10 +204,10 @@
             <p>Choose a model, pick a persona, and send a message. Your API key stays in memory unless you explicitly save it in a Profile. Remote prompts and credentials are sent directly to the selected provider.</p>
             <p id="welcomeHint" class="welcome-hint">To begin, add your API key in the sidebar (☰ Menu on a phone).</p>
             <div class="chips">
-              <button class="chip" type="button" data-persona="default">Explain quantum entanglement simply</button>
-              <button class="chip" type="button" data-persona="default">Write a Python web scraper</button>
-              <button class="chip" type="button" data-persona="default">Summarise this in 3 bullet points</button>
-              <button class="chip" type="button" data-persona="default">What are the pros and cons of microservices?</button>
+              <button class="chip" type="button">Explain quantum entanglement simply</button>
+              <button class="chip" type="button">Write a Python web scraper</button>
+              <button class="chip" type="button">Summarise this in 3 bullet points</button>
+              <button class="chip" type="button">What are the pros and cons of microservices?</button>
             </div>
           </div>
         </div>
@@ -204,7 +217,7 @@
         <div id="quickActions" class="quick-actions" role="group" aria-label="Quick actions" hidden></div>
         <div class="composer-box">
           <textarea id="userInput" class="composer-textarea" placeholder="Send a message…" aria-label="Message input" rows="1"></textarea>
-          <div class="composer-context"><span id="composerPersonaBadge" class="persona-badge" title="Active persona: Assistant"><span class="persona-badge-icon" aria-hidden="true">🤖</span> <span class="persona-badge-label">Assistant</span></span><span id="contextPill" class="context-pill" data-level="ok" title="About 0% of this model's context window (estimated at 4 characters per token).">~0 / 8.2k tokens</span></div>
+          <div class="composer-context"><span id="composerPersonaBadge" class="persona-badge" title="Active persona: Default"><span class="persona-badge-icon" aria-hidden="true">🤖</span> <span class="persona-badge-label">Default</span></span><span id="contextPill" class="context-pill" data-level="ok" title="About 0% of this model's context window (estimated at 4 characters per token).">~0 / 8.2k tokens</span></div>
           <div class="composer-footer">
             <div class="composer-meta"><span id="charCount" class="char-count">0</span><span id="modelLabelInline" class="model-inline"></span><span id="dataSourceTag" class="data-source-tag" data-kind="remote" title="Your messages are sent to OpenRouter over HTTPS.">OpenRouter · Remote API</span></div>
             <div class="composer-btns">

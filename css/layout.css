@@ -43,6 +43,7 @@ body {
   scrollbar-color: color-mix(in srgb, var(--fg-subtle) 80%, transparent) transparent;
   z-index: 100; 
 }
+.sidebar > * { flex-shrink: 0; min-width: 0; }
 .sidebar::-webkit-scrollbar { width: 8px; }
 .sidebar::-webkit-scrollbar-track { background: transparent; }
 .sidebar::-webkit-scrollbar-thumb {
@@ -89,8 +90,10 @@ body {
 
 .chat-body { 
   flex: 1; 
+  min-width: 0;
   min-height: 0; 
   overflow-y: auto; 
+  overflow-x: hidden;
   -webkit-overflow-scrolling: touch; 
   padding: clamp(1rem, 3vw, 1.5rem) clamp(0.85rem, 3vw, 1.25rem); 
   display: flex; 
@@ -163,8 +166,7 @@ body {
   body.sidebar-collapsed .sidebar .card > :not(.card-title):not(.sidebar-card-heading):not(summary),
   body.sidebar-collapsed .sidebar details.card > :not(summary),
   body.sidebar-collapsed .brand-label,
-  body.sidebar-collapsed .brand-badge,
-  body.sidebar-collapsed #lockBtn { display: none; }
+  body.sidebar-collapsed .brand-badge { display: none; }
   body.sidebar-collapsed .sidebar .card-title { display: block; width: 100%; margin: 0; text-align: center; font-size: 0; }
   body.sidebar-collapsed .sidebar .card-title::before { content: attr(data-icon); display: block; font-size: 1rem; line-height: 1.2; }
   body.sidebar-collapsed .sidebar-card-heading,
@@ -253,7 +255,7 @@ body {
   .composer-btns { margin-left: auto; }
   #sendBtn, #attachBtn, #stopBtn.streaming-visible { min-height: 44px; }
   #scrollToBottom { bottom: 0.75rem; right: 0.75rem; }
-  dialog { width: min(500px, calc(100vw - 1.5rem)); max-height: min(85dvh, 100%); overflow: auto; }
+  dialog { width: min(500px, calc(100vw - 1.5rem)); max-height: min(85dvh, calc(100dvh - 1.5rem)); overflow-y: auto; }
   .msg-bubble table { display: block; max-width: 100%; overflow-x: auto; }
   .msg-col { max-width: min(88%, 620px); }
   .chat-body { padding: 1rem 0.85rem; }

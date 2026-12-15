@@ -53,7 +53,6 @@ export const App = {
       this.setupConversationListeners();
       this.setupAttachListeners();
       // Load preferences
-      UI.loadTheme();
       UI.loadLowPowerMode();
       this.setupUIListeners();
       this.setupSearchListeners();
@@ -77,22 +76,10 @@ export const App = {
         }
       });
 
+      this.syncProviderUI(AppState.currentProvider);
       await this.refreshModels();
       this._restorePersonaCard();
       UI.initScrollBtn();
-
-      const hint = UI.el('authHint');
-      const hintLink = UI.el('authHintLink');
-      if (hint) {
-        const provider = AppState.currentProvider;
-        if (provider === 'huggingface') {
-          hint.childNodes[0].textContent = 'Use your Hugging Face token (hf_…) — ';
-          if (hintLink) { hintLink.textContent = 'Get token →'; hintLink.href = 'https://huggingface.co/settings/tokens'; }
-        } else {
-          hint.childNodes[0].textContent = 'Use your OpenRouter key (sk-or-…) — ';
-          if (hintLink) { hintLink.textContent = 'Get key →'; hintLink.href = 'https://openrouter.ai/keys'; }
-        }
-      }
 
       // Start typing immediately where that is safe: pointer devices only, because focusing on a
       // phone would open the virtual keyboard over the empty state before the user has acted.
@@ -101,7 +88,10 @@ export const App = {
 
       // state.js is not allowed to import the UI (and a bare `UI` is not a global in a module),
       // so it emits events and the app layer turns them into UI.
-      document.addEventListener('cwi:profile-activated', () => this.refreshModels());
+      document.addEventListener('cwi:profile-activated', () => {
+        this.syncProviderUI(AppState.currentProvider);
+        this.refreshModels();
+      });
 
       document.addEventListener('cwi:idle-timeout', () => {
         UI.setAuthState(false, 'Session expired — please re-authenticate');
@@ -148,6 +138,58 @@ export const App = {
     });
   },
 
+  syncProviderUI(provider = AppState.currentProvider) {
+    const active = AppState.isValidProvider(provider) ? provider : 'openrouter';
+    const isLocal = active === 'local';
+    const isHF = active === 'huggingface';
+
+    this.syncModelCatalogControls();
+
+    document.querySelectorAll('.ptab').forEach(b => {
+      const on = b.dataset.provider === active;
+      b.classList.toggle('active', on);
+      b.setAttribute('aria-pressed', String(on));
+    });
+
+    ['apiKeyInput', 'authBtn', 'authHint', 'clearAuthBtn'].forEach(id => {
+      UI.el(id)?.classList.toggle('hidden', isLocal);
+    });
+    document.querySelector('.profiles-wrapper')?.classList.toggle('hidden', isLocal);
+    UI.el('localPanel')?.classList.toggle('hidden', !isLocal);
+    const paramFilter = UI.el('paramFilter');
+    if (paramFilter) paramFilter.hidden = isLocal;
+
+    const input = UI.el('apiKeyInput');
+    if (input) input.placeholder = isHF ? 'hf_…' : 'sk-or-…';
+
+    const hint = UI.el('authHint');
+    const hintLink = UI.el('authHintLink');
+    if (hint && hint.childNodes[0]) {
+      if (isHF) {
+        hint.childNodes[0].textContent = 'Use your Hugging Face token (hf_…) — ';
+        if (hintLink) { hintLink.textContent = 'Get token →'; hintLink.href = 'https://huggingface.co/settings/tokens'; }
+      } else {
+        hint.childNodes[0].textContent = 'Use your OpenRouter key (sk-or-…) — ';
+        if (hintLink) { hintLink.textContent = 'Get key →'; hintLink.href = 'https://openrouter.ai/keys'; }
+      }
+    }
+
+    const tierHint = UI.el('freeTierHint');
+    if (tierHint && isLocal) {
+      tierHint.hidden = false;
+      tierHint.textContent = 'Prompts run on-device · engine/model downloads use external hosts · speed depends on your CPU';
+    }
+
+    if (isLocal) {
+      UI.setAuthState(true, 'On-device · no key needed');
+    } else {
+      const isAuth = AppState.isAuthenticatedFor(active);
+      const name = PROVIDERS[active]?.name || active;
+      UI.setAuthState(isAuth, isAuth ? `${name} authenticated` : 'Not authenticated');
+    }
+    UI.updateDiagnostics(active, AppState.selectedModel);
+  },
+
   setupProviderListeners() {
     document.querySelectorAll('.ptab').forEach(btn => {
       btn.addEventListener('click', () => {
@@ -156,33 +198,10 @@ export const App = {
         AppState.currentProvider = provider;
         AppState.persistState();
         AppState.saveActiveConversationState();
-        this.syncModelCatalogControls();
-
-        document.querySelectorAll('.ptab').forEach(b => {
-          b.classList.toggle('active', b.dataset.provider === provider);
-          b.setAttribute('aria-pressed', String(b.dataset.provider === provider));
-        });
-
-        const input = UI.el('apiKeyInput');
-        if (input) input.placeholder = provider === 'huggingface' ? 'hf_…' : 'sk-or-…';
-
-        const isAuth = AppState.isAuthenticatedFor(provider);
-        UI.setAuthState(isAuth, isAuth ? `${PROVIDERS[provider].name} authenticated` : 'Not authenticated');
-
-        const hint = UI.el('authHint');
-        const hintLink = UI.el('authHintLink');
-        if (hint) {
-          if (provider === 'huggingface') {
-            hint.childNodes[0].textContent = 'Use your Hugging Face token (hf_…) — ';
-            if (hintLink) { hintLink.textContent = 'Get token →'; hintLink.href = 'https://huggingface.co/settings/tokens'; }
-          } else {
-            hint.childNodes[0].textContent = 'Use your OpenRouter key (sk-or-…) — ';
-            if (hintLink) { hintLink.textContent = 'Get key →'; hintLink.href = 'https://openrouter.ai/keys'; }
-          }
-        }
-
+        this.syncProviderUI(provider);
         this.refreshModels();
-        UI.toast(`Provider: ${PROVIDERS[provider].name}`, 'info');
+        const label = PROVIDERS[provider]?.name || (provider === 'local' ? 'Local model' : provider);
+        UI.toast(`Provider: ${label}`, 'info');
       });
     });
   },
@@ -193,12 +212,11 @@ export const App = {
       if (e.key === 'Enter') this.authenticate();
     });
     UI.el('clearAuthBtn').addEventListener('click', () => {
-      AppState.apiKey  = '';
-      AppState.hfToken = '';
+      if (AppState.currentProvider === 'openrouter') AppState.apiKey = '';
+      else if (AppState.currentProvider === 'huggingface') AppState.hfToken = '';
       UI.el('apiKeyInput').value = '';
       UI.setAuthState(false, 'Not authenticated');
-      UI.el('modelSelect').innerHTML = '<option value="none" disabled selected>— authenticate first —</option>';
-      UI.updateModelLabel('No model selected');
+      this._clearSelectedModelUI('— authenticate first —');
       UI.toast('Authentication cleared', 'info');
     });
   },
@@ -245,6 +263,83 @@ export const App = {
     }
   },
 
+  _formatModelPriceTag(m) {
+    if (AppState.currentProvider !== 'openrouter') return '';
+    if (m.isFree) return ' · Free';
+    if (m.pricing) {
+      const fmt = new Intl.NumberFormat(undefined, { maximumSignificantDigits: 3 });
+      return ` · $${fmt.format(m.pricing.prompt * 1_000_000)}/M in · $${fmt.format(m.pricing.completion * 1_000_000)}/M out`;
+    }
+    return ' · Price unknown';
+  },
+
+  _formatModelOptionText(m) {
+    const cooldownSecs = AppState.modelCooldownSecondsLeft(m.id);
+    const cooldownTag  = cooldownSecs > 0 ? ` ⏳ ${cooldownSecs}s` : '';
+    return m.name + this._formatModelPriceTag(m) + (m.uncensored ? ' 🔓' : '') + cooldownTag;
+  },
+
+  _formatModelMeta(model) {
+    const ctxK = model.ctx ? `${(model.ctx / 1000).toFixed(0)}k ctx` : '';
+    const priceInfo = AppState.currentProvider === 'openrouter'
+      ? (model.isFree ? 'Free' : model.pricing ? 'Paid · price shown in list' : 'Price unknown · may be paid')
+      : '';
+    return [model.paramTier, ctxK, priceInfo, model.uncensored ? '🔓 uncensored' : ''].filter(Boolean).join(' · ');
+  },
+
+  _syncModelPickerButton(text, { loading = false, error = false, disabled = false } = {}) {
+    const btn = UI.el('modelPickerBtn');
+    const txt = UI.el('modelPickerText');
+    if (txt) txt.textContent = text;
+    if (btn) {
+      btn.classList.toggle('loading', loading);
+      btn.classList.toggle('error', error);
+      btn.disabled = Boolean(disabled);
+    }
+  },
+
+  _clearSelectedModelUI(placeholder = '— authenticate first —', { error = false, resetSelection = true } = {}) {
+    const sel = UI.el('modelSelect');
+    if (sel) {
+      sel.classList.remove('loading');
+      sel.classList.toggle('error', error);
+      sel.innerHTML = `<option value="none" disabled selected>${placeholder}</option>`;
+    }
+    if (resetSelection) AppState.selectedModel = 'none';
+    this._syncModelPickerButton(placeholder, { loading: false, error, disabled: true });
+    const list = UI.el('modelPickerList');
+    if (list) list.innerHTML = `<div class="model-picker-empty">${placeholder}</div>`;
+    const meta = UI.el('modelMeta');
+    if (meta) meta.textContent = '';
+    const hint = UI.el('modelFilterHint');
+    if (hint) hint.textContent = '';
+    UI.updateModelLabel('No model selected');
+    UI.updateModelCount(0, 0);
+    UI.updateCostInfo(null);
+    UI.updateDiagnostics(AppState.currentProvider, 'none');
+  },
+
+  _positionModelPickerMenu() {
+    const btn = UI.el('modelPickerBtn');
+    const menu = UI.el('modelPickerMenu');
+    if (!btn || !menu) return;
+    const anchorRect = btn.getBoundingClientRect();
+    const width = Math.min(Math.max(anchorRect.width, 300), window.innerWidth - 24);
+    menu.style.position = 'fixed';
+    menu.style.margin = '0';
+    menu.style.right = 'auto';
+    menu.style.width = `${Math.round(width)}px`;
+    const menuRect = menu.getBoundingClientRect();
+    const menuH = menuRect.height || 340;
+    let top = anchorRect.bottom + 6;
+    if (top + menuH > window.innerHeight - 12) {
+      top = Math.max(12, anchorRect.top - menuH - 6);
+    }
+    const left = Math.max(12, Math.min(anchorRect.left, window.innerWidth - width - 12));
+    menu.style.top = `${Math.round(top)}px`;
+    menu.style.left = `${Math.round(left)}px`;
+  },
+
   setupModelListeners() {
     UI.el('modelSelect').addEventListener('change', (e) => {
       AppState.selectedModel = e.target.value;
@@ -259,16 +354,68 @@ export const App = {
 
       const model = AppState.allModels.find(m => m.id === AppState.selectedModel);
       if (model) {
-        const ctxK = model.ctx ? `${(model.ctx / 1000).toFixed(0)}k ctx` : '';
-        const priceInfo = AppState.currentProvider === 'openrouter'
-          ? (model.isFree ? 'Free' : model.pricing ? 'Paid · price shown in list' : 'Price unknown · may be paid')
-          : '';
-        UI.el('modelMeta').textContent = [model.paramTier, ctxK, priceInfo, model.uncensored ? '🔓 uncensored' : ''].filter(Boolean).join(' · ');
+        UI.el('modelMeta').textContent = this._formatModelMeta(model);
         UI.updateModelLabel(model.name);
         UI.updateCostInfo(API.estimateCost(model));
+        UI.updateDiagnostics(AppState.currentProvider, model.id);
         AppState.modelContextMap[model.id] = model.ctx || 8192;
+        this._syncModelPickerButton(this._formatModelOptionText(model));
+      }
+      const list = UI.el('modelPickerList');
+      if (list) {
+        list.querySelectorAll('.model-picker-option').forEach(opt => {
+          opt.setAttribute('aria-selected', String(opt.dataset.value === AppState.selectedModel));
+        });
       }
     });
+
+    const pickerBtn = UI.el('modelPickerBtn');
+    const pickerMenu = UI.el('modelPickerMenu');
+    const pickerList = UI.el('modelPickerList');
+    const pickerSearch = UI.el('modelPickerSearch');
+    if (pickerBtn && pickerMenu && pickerList) {
+      pickerMenu.addEventListener('toggle', (event) => {
+        const isOpen = event.newState === 'open';
+        pickerBtn.setAttribute('aria-expanded', String(isOpen));
+        if (isOpen) {
+          this._positionModelPickerMenu();
+          const active = pickerList.querySelector('.model-picker-option[aria-selected="true"]');
+          if (active && typeof active.scrollIntoView === 'function') {
+            active.scrollIntoView({ block: 'nearest' });
+          }
+          if (pickerSearch && window.matchMedia('(pointer: fine)').matches) {
+            pickerSearch.focus();
+          }
+        }
+      });
+
+      window.addEventListener('resize', () => {
+        if (pickerMenu.matches(':popover-open')) this._positionModelPickerMenu();
+      });
+
+      pickerMenu.addEventListener('keydown', (e) => {
+        const options = Array.from(pickerList.querySelectorAll('.model-picker-option'));
+        if (!options.length) return;
+        const idx = options.indexOf(document.activeElement);
+        if (e.key === 'ArrowDown') {
+          e.preventDefault();
+          options[Math.min(options.length - 1, idx + 1)].focus();
+        } else if (e.key === 'ArrowUp') {
+          e.preventDefault();
+          if (idx <= 0 && pickerSearch) pickerSearch.focus();
+          else options[Math.max(0, idx - 1)].focus();
+        } else if (e.key === 'Home') {
+          e.preventDefault();
+          options[0].focus();
+        } else if (e.key === 'End') {
+          e.preventDefault();
+          options[options.length - 1].focus();
+        } else if (e.key === 'Escape') {
+          try { pickerMenu.hidePopover(); } catch (_) {}
+          pickerBtn.focus();
+        }
+      });
+    }
 
     const paidModelsToggle = UI.el('showPaidModelsToggle');
     if (paidModelsToggle) {
@@ -291,14 +438,14 @@ export const App = {
     if (!sel) return false;
     const refreshId = ++this._modelRefreshId;
     if (!AppState.isAuthenticatedFor(AppState.currentProvider)) {
-      sel.innerHTML = '<option value="none" disabled selected>— authenticate first —</option>';
-      UI.updateModelCount(0, 0);
+      this._clearSelectedModelUI('— authenticate first —');
       return false;
     }
 
     sel.classList.add('loading');
     sel.classList.remove('error');
     sel.innerHTML = '<option value="none" disabled selected>Loading…</option>';
+    this._syncModelPickerButton('Loading…', { loading: true, error: false, disabled: true });
 
     try {
       const models = await API.fetchModels(AppState.currentProvider, AppState.paramFilter || 'all');
@@ -312,10 +459,9 @@ export const App = {
 
       sel.innerHTML = '';
       if (!models.length) {
-        sel.classList.remove('loading');
-        sel.classList.add('error');
-        sel.innerHTML = '<option value="none" disabled selected>No free models for this filter</option>';
-        UI.updateModelCount(0, 0);
+        const isLocal = AppState.currentProvider === 'local';
+        const emptyLabel = isLocal ? '— load a .gguf file —' : 'No free models for this filter';
+        this._clearSelectedModelUI(emptyLabel, { error: !isLocal });
         return false;
       }
 
@@ -335,25 +481,22 @@ export const App = {
       AppState.persistState();
       UI.updateModelLabel(pick.name);
       AppState.modelContextMap[pick.id] = pick.ctx || 8192;
-      const ctxK = pick.ctx ? `${(pick.ctx / 1000).toFixed(0)}k ctx` : '';
-      UI.el('modelMeta').textContent = [
-        pick.paramTier,
-        ctxK,
-        pick.uncensored ? '🔓 uncensored' : '',
-        AppState.currentProvider === 'openrouter'
-          ? (pick.isFree ? 'Free model' : pick.pricing ? 'Paid model · price shown in list' : 'Price unknown · may be paid')
-          : '',
-      ].filter(Boolean).join(' · ');
+      UI.el('modelMeta').textContent = this._formatModelMeta(pick);
       UI.updateCostInfo(API.estimateCost(pick));
+      UI.updateDiagnostics(AppState.currentProvider, pick.id);
       sel.classList.remove('loading', 'error');
+      this._syncModelPickerButton(this._formatModelOptionText(pick));
+      const pickerList = UI.el('modelPickerList');
+      if (pickerList) {
+        pickerList.querySelectorAll('.model-picker-option').forEach(opt => {
+          opt.setAttribute('aria-selected', String(opt.dataset.value === pick.id));
+        });
+      }
       return true;
     } catch (error) {
       if (refreshId !== this._modelRefreshId) return false;
       console.error('refreshModels error:', error);
-      sel.classList.remove('loading');
-      sel.classList.add('error');
-      sel.innerHTML = '<option value="none" disabled selected>Failed to load</option>';
-      UI.updateModelCount(0, 0);
+      this._clearSelectedModelUI('Failed to load', { error: true, resetSelection: false });
       UI.toast(`Model load failed: ${error.message}`, 'error');
       return false;
     }
@@ -363,7 +506,7 @@ export const App = {
     // Badge kept for header/meta only — do not prepend OR/HF to dropdown labels
     sel.innerHTML = '';
     const hint = UI.el('modelFilterHint');
-    const searchVal = UI.el('searchInput')?.value?.trim();
+    const searchVal = (UI.el('searchInput')?.value || UI.el('modelPickerSearch')?.value || '').trim();
     // FIX Dev: use AppState.allModels directly
     const total = AppState.allModels.length;
     if (hint) {
@@ -371,22 +514,47 @@ export const App = {
         ? `${models.length} of ${total} models shown`
         : '';
     }
+    const pickerList = UI.el('modelPickerList');
+    if (pickerList) pickerList.textContent = '';
+
     models.forEach(m => {
       const opt = document.createElement('option');
       opt.value = m.id;
-      const cooldownSecs = AppState.modelCooldownSecondsLeft(m.id);
-      const cooldownTag  = cooldownSecs > 0 ? ` ⏳ ${cooldownSecs}s` : '';
-      const priceTag = AppState.currentProvider === 'openrouter'
-        ? (m.isFree
-          ? ' · Free'
-          : m.pricing
-            ? ` · $${new Intl.NumberFormat(undefined, { maximumSignificantDigits: 3 }).format(m.pricing.prompt * 1_000_000)}/M in · $${new Intl.NumberFormat(undefined, { maximumSignificantDigits: 3 }).format(m.pricing.completion * 1_000_000)}/M out`
-            : ' · Price unknown')
-        : '';
-      opt.textContent = m.name + priceTag + (m.uncensored ? ' 🔓' : '') + cooldownTag;
+      opt.textContent = this._formatModelOptionText(m);
       if (m.id === AppState.selectedModel) opt.selected = true;
       sel.appendChild(opt);
+
+      if (pickerList) {
+        const item = document.createElement('button');
+        item.type = 'button';
+        item.className = 'model-picker-option';
+        item.setAttribute('role', 'option');
+        item.dataset.value = m.id;
+        item.setAttribute('aria-selected', String(m.id === AppState.selectedModel));
+        const title = document.createElement('span');
+        title.className = 'model-picker-opt-title';
+        const cooldownSecs = AppState.modelCooldownSecondsLeft(m.id);
+        title.textContent = m.name + (m.uncensored ? ' 🔓' : '') + (cooldownSecs > 0 ? ` ⏳ ${cooldownSecs}s` : '');
+        const meta = document.createElement('span');
+        meta.className = 'model-picker-opt-meta';
+        meta.textContent = this._formatModelMeta(m) || m.id;
+        item.append(title, meta);
+        item.addEventListener('click', () => {
+          sel.value = m.id;
+          sel.dispatchEvent(new Event('change'));
+          try { UI.el('modelPickerMenu')?.hidePopover(); } catch (_) {}
+          UI.el('modelPickerBtn')?.focus();
+        });
+        pickerList.appendChild(item);
+      }
     });
+
+    if (pickerList && !models.length) {
+      const empty = document.createElement('div');
+      empty.className = 'model-picker-empty';
+      empty.textContent = 'No matching models';
+      pickerList.appendChild(empty);
+    }
 
     this._startCooldownCountdown(models, sel);
   },
@@ -410,10 +578,20 @@ export const App = {
       Array.from(sel.options).forEach(opt => {
         const model = models.find(m => m.id === opt.value);
         if (!model) return;
-        const secs = AppState.modelCooldownSecondsLeft(model.id);
-        const tag  = secs > 0 ? ` ⏳ ${secs}s` : '';
-        opt.textContent = model.name + (model.uncensored ? ' 🔓' : '') + tag;
+        opt.textContent = this._formatModelOptionText(model);
       });
+      const pickerList = UI.el('modelPickerList');
+      if (pickerList) {
+        pickerList.querySelectorAll('.model-picker-option').forEach(item => {
+          const model = models.find(m => m.id === item.dataset.value);
+          if (!model) return;
+          const title = item.querySelector('.model-picker-opt-title');
+          const secs = AppState.modelCooldownSecondsLeft(model.id);
+          if (title) title.textContent = model.name + (model.uncensored ? ' 🔓' : '') + (secs > 0 ? ` ⏳ ${secs}s` : '');
+        });
+      }
+      const active = models.find(m => m.id === AppState.selectedModel);
+      if (active) this._syncModelPickerButton(this._formatModelOptionText(active));
     }, 1000);
   },
 
@@ -572,6 +750,7 @@ export const App = {
     AppState.chatExported = false;
     AppState.sessionStats.messageCount = 0;
     AppState.sessionStats.turnCount = 0;
+    UI.hideUnsavedBanner();
     UI.renderConversationHistory();
     this.renderConversationList();
     UI.el('userInput')?.focus();
@@ -583,8 +762,10 @@ export const App = {
     AppState.totalCompletionTokens = 0;
     AppState.turnTokens = [];
     AppState.chatExported = false;
+    UI.hideUnsavedBanner();
     UI.renderConversationHistory();
     this.renderConversationList();
+    this.syncProviderUI(AppState.currentProvider);
     this._restorePersonaCard();
     this.refreshModels(AppState.selectedModel);
   },
@@ -747,19 +928,23 @@ export const App = {
     if (!text) return;
     const conversationId = AppState.activeConversationId;
 
+    if (!AppState.isAuthenticatedFor(AppState.currentProvider)) {
+      UI.toast('Please authenticate first', 'warning');
+      return;
+    }
+
     if (AppState.selectedModel === 'none') {
-      UI.toast('Please select a model first', 'warning');
+      if (AppState.currentProvider === 'local') {
+        UI.toast('Load a .gguf model in the Local panel first', 'warning');
+      } else {
+        UI.toast('Please select a model first', 'warning');
+      }
       return;
     }
 
     // Free-only guard: never send to a model that is not in the current free list.
     if (AppState.allModels?.length && !AppState.allModels.some(m => m.id === AppState.selectedModel)) {
       UI.toast('That model is not in the free list. Please pick one from the model menu.', 'warning');
-      return;
-    }
-
-    if (!AppState.isAuthenticatedFor(AppState.currentProvider)) {
-      UI.toast('Please authenticate first', 'warning');
       return;
     }
 
@@ -1057,9 +1242,14 @@ export const App = {
       UI.closeActionTray({ restoreFocus: true });
     });
 
-    document.querySelectorAll('.sidebar-section-toggle').forEach(sectionToggle => {
-      sectionToggle.addEventListener('click', () => {
+    document.querySelectorAll('.sidebar-section-toggle, details.sidebar-advanced > summary').forEach(sectionToggle => {
+      sectionToggle.addEventListener('click', (e) => {
         if (!window.matchMedia('(min-width: 769px)').matches || !document.body.classList.contains('sidebar-collapsed')) return;
+        const details = sectionToggle.closest('details.sidebar-advanced');
+        if (details && sectionToggle.tagName === 'SUMMARY') {
+          e.preventDefault();
+          details.open = true;
+        }
         document.body.classList.remove('sidebar-collapsed');
         try { localStorage.setItem('cwi_sidebar_collapsed', 'false'); } catch (_) {}
         sectionToggle.closest('.card')?.querySelector('input, select, textarea, button:not(.sidebar-section-toggle), [tabindex="0"]')?.focus();
@@ -1179,22 +1369,13 @@ export const App = {
       if (document.body.classList.contains('actions-open')) UI.closeActionTray({ restoreFocus: true });
     });
 
-    // FIX: Ctrl+K model search — moved here from inline <script> in index.html
-    // so all keyboard shortcuts live in one place and are consistently managed.
-    document.addEventListener('keydown', (e) => {
-      if ((e.ctrlKey || e.metaKey) && e.key === 'k') {
-        e.preventDefault();
-        const s = UI.el('searchInput');
-        if (s) { s.focus(); s.select(); }
-      }
-    });
-
     // Popovers natively handle closing when clicking outside
   },
 
   setupSearchListeners() {
     const searchInput = UI.el('searchInput');
-    if (!searchInput) return;
+    const pickerSearch = UI.el('modelPickerSearch');
+    if (!searchInput && !pickerSearch) return;
 
     const doSearch = Utils.debounce((query) => {
       const sel    = UI.el('modelSelect');
@@ -1212,13 +1393,22 @@ export const App = {
 
       if (filtered.find(m => m.id === AppState.selectedModel)) {
         sel.value = AppState.selectedModel;
-      } else if (filtered.length) {
-        sel.value = filtered[0].id;
       }
     }, 150);
 
-    searchInput.addEventListener('input', (e) => doSearch(e.target.value));
-    searchInput.addEventListener('search', (e) => doSearch(e.target.value));
+    const onSearchChange = (source, target) => (e) => {
+      if (target && target.value !== e.target.value) target.value = e.target.value;
+      doSearch(e.target.value);
+    };
+
+    if (searchInput) {
+      searchInput.addEventListener('input', onSearchChange(searchInput, pickerSearch));
+      searchInput.addEventListener('search', onSearchChange(searchInput, pickerSearch));
+    }
+    if (pickerSearch) {
+      pickerSearch.addEventListener('input', onSearchChange(pickerSearch, searchInput));
+      pickerSearch.addEventListener('search', onSearchChange(pickerSearch, searchInput));
+    }
   },
 
   setupExportListeners() {
@@ -1411,18 +1601,23 @@ export const App = {
         if (typeof this.sendMessage === 'function') this.sendMessage();
       }
 
-      // Ctrl+Shift+E → open export menu
-      if (e.ctrlKey && e.shiftKey && e.key === 'e') {
+      // Ctrl+Shift+E → toggle export popover menu
+      if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === 'e') {
         e.preventDefault();
         const exportMenu = UI.el('export-menu');
-        if (exportMenu) exportMenu.classList.toggle('open');
+        if (exportMenu && typeof exportMenu.togglePopover === 'function') {
+          try { exportMenu.togglePopover(); } catch (_) {}
+        }
       }
 
-      // Command palette (Ctrl+K) - search chats/personas
-      if (e.ctrlKey && !e.shiftKey && (e.key === 'k' || e.key === 'K')) {
+      // Command palette (Ctrl+K) - focus model search (expanding collapsed sidebar if needed)
+      if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === 'k') {
         e.preventDefault();
-        const search = UI.el('searchInput');
-        if (search) { search.focus(); search.select(); }
+        if (window.matchMedia('(min-width: 769px)').matches && document.body.classList.contains('sidebar-collapsed')) {
+          UI.collapseSidebarDesktop();
+        }
+        const s = UI.el('searchInput');
+        if (s) { s.focus(); s.select(); }
       }
     });
 

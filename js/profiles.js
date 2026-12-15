@@ -180,9 +180,30 @@ export const Profiles = (() => {
         }
         nameInput.value = '';
         renderProfilesPanel();
-        if (typeof UI !== 'undefined') UI.toast(`Profile "${escHtml(name)}" saved`, 'success', 2500);
+        if (typeof UI !== 'undefined') UI.toast(`Profile "${name}" saved`, 'success', 2500);
       });
     }
+  }
+
+  function positionPanel(toggleBtn, panel) {
+    if (!toggleBtn || !panel || window.matchMedia('(max-width: 768px)').matches) {
+      if (panel) {
+        panel.style.top = '';
+        panel.style.left = '';
+      }
+      return;
+    }
+    const anchorRect = toggleBtn.getBoundingClientRect();
+    const panelRect = panel.getBoundingClientRect();
+    const width = panelRect.width || Math.min(320, window.innerWidth - 24);
+    const height = panelRect.height || 260;
+    let top = anchorRect.bottom + 6;
+    if (top + height > window.innerHeight - 12) {
+      top = Math.max(12, anchorRect.top - height - 6);
+    }
+    const left = Math.max(12, Math.min(anchorRect.left, window.innerWidth - width - 12));
+    panel.style.top = `${Math.round(top)}px`;
+    panel.style.left = `${Math.round(left)}px`;
   }
 
   function escHtml(str) {
@@ -205,8 +226,18 @@ export const Profiles = (() => {
     toggleBtn.addEventListener('click', () => {
       const open = panel.classList.toggle('open');
       toggleBtn.setAttribute('aria-expanded', String(open));
-      if (open) renderProfilesPanel();
+      if (open) {
+        renderProfilesPanel();
+        positionPanel(toggleBtn, panel);
+      }
     });
+
+    window.addEventListener('resize', () => {
+      if (panel.classList.contains('open')) positionPanel(toggleBtn, panel);
+    });
+    document.getElementById('sidebar')?.addEventListener('scroll', () => {
+      if (panel.classList.contains('open')) positionPanel(toggleBtn, panel);
+    }, { passive: true });
 
     // Escape closes the panel and returns focus to its button
     panel.addEventListener('keydown', e => {

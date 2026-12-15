@@ -98,8 +98,12 @@ function applyProvider(provider) {
   const hint = $('freeTierHint');
   if (hint) {
     if (originalHint === null) originalHint = hint.textContent;
-    if (local) hint.textContent = LOCAL_HINT;
-    else if (hint.textContent === LOCAL_HINT) hint.textContent = originalHint;
+    if (local) {
+      hint.textContent = LOCAL_HINT;
+      hint.hidden = false;
+    } else if (hint.textContent === LOCAL_HINT) {
+      hint.textContent = originalHint;
+    }
   }
   if (local) UI.setAuthState(true, 'On-device \u00b7 no key needed');
 }
