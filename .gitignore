@@ -31,3 +31,6 @@ build/
 
 CLAUDE.md
 .aider*
+
+#Additional ignores
+loacal _Moe md scripts .py
