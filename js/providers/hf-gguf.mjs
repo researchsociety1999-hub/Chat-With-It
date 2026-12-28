@@ -180,6 +180,13 @@ export function fitLabel(sizeBytes, { deviceMemoryGb } = {}) {
   return 'ok';
 }
 
+/** True when a GGUF file is a chat model (not a vision projector) that fits browser memory limits. */
+export function isBrowserCompatibleFile(file, { deviceMemoryGb } = {}) {
+  if (!file || file.projector) return false;
+  const fit = fitLabel(file.sizeBytes, { deviceMemoryGb });
+  return fit !== 'large' && fit !== 'tight';
+}
+
 /**
  * The one byte formatter for the app. Binary units (1 GiB = 1024^3 bytes), labelled as such so
  * they are not mistaken for the decimal GB shown on huggingface.co.

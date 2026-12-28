@@ -161,10 +161,20 @@ export async function loadLocalModelFromHF({ repo, file, sizeBytes = 0 }, { nCtx
   return loadWith(
     { id: `local/hf/${repo}/${file}`, fileName: file, sizeBytes, source: { repo, file } },
     nCtx,
-    (w) => w.loadModelFromHF({ repo, file }, {
-      n_ctx: nCtx,
-      progressCallback: (p) => { if (onProgress) onProgress({ loaded: p.loaded, total: p.total }); },
-    }),
+    async (w) => {
+      const opts = {
+        n_ctx: nCtx,
+        progressCallback: (p) => { if (onProgress) onProgress({ loaded: p.loaded, total: p.total }); },
+      };
+      try {
+        return await w.loadModelFromHF({ repo, file }, opts);
+      } catch (err) {
+        if (/no supported storage backend/i.test(String(err && err.message || ''))) {
+          return await w.loadModelFromHF({ repo, file }, { ...opts, useCache: false });
+        }
+        throw err;
+      }
+    },
     signal
   );
 }

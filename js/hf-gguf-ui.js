@@ -12,6 +12,7 @@ import {
   searchGgufRepos,
   listRepoGgufFiles,
   fitLabel,
+  isBrowserCompatibleFile,
   formatBytes,
   formatParams,
   isCoarsePointer,
@@ -21,7 +22,7 @@ import {
 import { loadLocalModelFromHF, isLoadingLocalModel } from './providers/wllama.js';
 import { getModelStore } from './providers/local-storage-db.js';
 
-const s = { dialog: null, ui: {}, query: '', cursor: null, repo: null, searchCtrl: null, dlCtrl: null, searchTimer: null };
+const s = { dialog: null, ui: {}, query: '', cursor: null, repo: null, repoFiles: [], compatibleOnly: true, searchCtrl: null, dlCtrl: null, searchTimer: null };
 
 function el(tag, props = {}, ...children) {
   const node = document.createElement(tag);
@@ -96,9 +97,31 @@ function fileTags(f) {
   return el('div', { class: 'hf-tags' }, ...tags.map(([cls, text]) => el('span', { class: cls, text })));
 }
 
+function describeDownloadError(err) {
+  const msg = err && err.message ? err.message : 'unknown error';
+  if (/no supported storage backend/i.test(msg)) {
+    return 'Download failed: This browser has no usable storage backend (OPFS/Cache/IndexedDB) for caching the model. Open the app on https:// or http://localhost (not file://), exit Private/Incognito mode, or enable site storage.';
+  }
+  if (/401|403|gated|license|unauthorized|forbidden/i.test(msg)) {
+    return `Download failed: ${msg}. If the repository is gated, accept its license on huggingface.co first.`;
+  }
+  return `Download failed: ${msg}.`;
+}
+
 function renderFiles(repoId, files) {
   s.ui.list.textContent = '';
-  for (const f of files) {
+  const visible = s.compatibleOnly
+    ? files.filter((f) => isBrowserCompatibleFile(f, { deviceMemoryGb: navigator.deviceMemory }))
+    : files;
+  if (!visible.length) {
+    setStatus(s.compatibleOnly
+      ? `${repoId}: no browser-compatible .gguf files found. Uncheck "Compatible only" to see all ${files.length} file${files.length === 1 ? '' : 's'}.`
+      : `${repoId} has no .gguf files.`);
+    return;
+  }
+  const hiddenCount = files.length - visible.length;
+  setStatus(`${repoId} \u00b7 ${visible.length} file${visible.length === 1 ? '' : 's'}, smallest first${hiddenCount ? ` (${hiddenCount} hidden)` : ''}`);
+  for (const f of visible) {
     const start = () => download(repoId, f);
     const ask = () => {
       if (f.sizeBytes > BIG_MODEL_BYTES) {
@@ -122,6 +145,7 @@ async function showFiles(repoId) {
   const ctrl = new AbortController();
   s.searchCtrl = ctrl;
   s.repo = repoId;
+  s.repoFiles = [];
   s.ui.list.textContent = '';
   s.ui.more.classList.add('hidden');
   s.ui.back.classList.remove('hidden');
@@ -131,7 +155,7 @@ async function showFiles(repoId) {
     const files = await listRepoGgufFiles(repoId, { signal: ctrl.signal });
     if (ctrl.signal.aborted) return;
     if (!files.length) { setStatus(`${repoId} has no .gguf files.`); return; }
-    setStatus(`${repoId} \u00b7 ${files.length} file${files.length === 1 ? '' : 's'}, smallest first`);
+    s.repoFiles = files;
     renderFiles(repoId, files);
   } catch (err) {
     if (err.code === 'ABORTED') return;
@@ -190,7 +214,7 @@ async function download(repoId, f) {
     if (err.code === 'ABORTED') {
       setStatus('Download cancelled.');
     } else {
-      notify(`Download failed: ${err.message}. If the repository is gated, accept its license on huggingface.co first.`, 'error');
+      notify(describeDownloadError(err), 'error');
     }
   } finally {
     if (s.dlCtrl === ctrl) s.dlCtrl = null;
@@ -216,6 +240,15 @@ function build() {
     s.searchTimer = setTimeout(() => { s.query = search.value; showReposMode(); runSearch(true); }, 350);
   });
 
+  const compatInput = el('input', { type: 'checkbox', id: 'hfCompatOnly', checked: 'checked' });
+  compatInput.addEventListener('change', () => {
+    s.compatibleOnly = compatInput.checked;
+    if (s.repo && s.repoFiles.length) renderFiles(s.repo, s.repoFiles);
+  });
+  const compatToggle = el('label', { class: 'hf-compat-toggle', for: 'hfCompatOnly' },
+    compatInput,
+    el('span', { text: 'Compatible only (hide projectors & oversized files)' }));
+
   const back = el('button', { class: 'btn btn-sm btn-ghost hidden', type: 'button', text: '\u2190 All models', onclick: () => { showReposMode(); runSearch(true); } });
   const status = el('div', { class: 'muted', role: 'status', 'aria-live': 'polite' });
   const notice = el('div', { class: 'hf-notice hidden', role: 'alert' });
@@ -232,7 +265,7 @@ function build() {
   const close = el('button', { class: 'btn btn-ghost btn-icon', type: 'button', 'aria-label': 'Close', text: '\u2715', onclick: requestClose });
   const box = el('div', { class: 'hf-box' },
     el('div', { class: 'hf-head' }, el('strong', { id: 'hfTitle', text: '\u2b07 Download a GGUF model from Hugging Face' }), close),
-    search, back, status, notice, list, more, progress);
+    search, compatToggle, back, status, notice, list, more, progress);
 
   s.dialog = el('dialog', { class: 'hf-modal', 'aria-labelledby': 'hfTitle' }, box);
   // Escape and the Android back gesture fire "cancel" before the dialog closes.
