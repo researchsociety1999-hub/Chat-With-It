@@ -195,18 +195,10 @@ async function download(repoId, f) {
         s.ui.progressText.textContent = `${formatBytes(loaded)} / ${total ? formatBytes(total) : '?'} \u00b7 ${pct}%${speed > 0 ? ` \u00b7 ${formatBytes(speed)}/s` : ''}`;
       },
     });
-    // The engine now has the model loaded. Release the busy state so closing the dialog no longer asks.
+    // The engine now has the model loaded in memory for this session only (no disk/cache write).
     if (s.dlCtrl === ctrl) s.dlCtrl = null;
     hideProgress();
-    let saved = true;
-    try {
-      await getModelStore().register({ repoId, path: f.path, sizeBytes: f.sizeBytes });
-    } catch (_) {
-      saved = false;
-    }
-    notify(saved
-      ? `${f.name} is downloaded, loaded and saved under "Downloaded models".`
-      : `${f.name} is downloaded and loaded, but this browser cannot keep a list of downloaded models.`, 'success');
+    notify(`${f.name} is downloaded and loaded in memory for this session only (not saved to browser storage).`, 'success');
     await new Promise((resolve) => setTimeout(resolve, 1400));
     UI.toast(`\u2705 ${f.name} is ready to chat`, 'success', 10000);
     if (s.dialog.open) s.dialog.close();

@@ -9,6 +9,7 @@
  */
 
 import { inferParamTier } from './model-list.mjs';
+import { hfFileUrl, shardFiles } from './local-cache.js';
 
 export const LOCAL_PROVIDER_ID = 'local';
 export const DEFAULT_N_CTX = 4096;
@@ -149,9 +150,53 @@ export async function loadLocalModel(file, { nCtx = DEFAULT_N_CTX } = {}) {
 }
 
 /**
- * Download a .gguf from a public Hugging Face repository and load it. The engine does the download
- * (and its own caching); onProgress receives { loaded, total } in bytes.
- * Throws: INVALID_REQUEST, ENGINE_MISSING, BUSY, ABORTED (cancelled), or the engine's own error.
+ * Download one or more GGUF shards directly into browser memory (bypassing wllama's storage
+ * backend so nothing is written to OPFS/Cache/IndexedDB).
+ */
+async function downloadGgufToFiles({ repo, file, sizeBytes = 0, onProgress, signal }) {
+  const shards = shardFiles(file);
+  const files = [];
+  let loaded = 0;
+  let total = sizeBytes || 0;
+
+  for (const shard of shards) {
+    const res = await fetch(hfFileUrl(repo, shard), { signal });
+    if (!res.ok) {
+      throw coded(`HTTP_${res.status}`, `Hugging Face returned HTTP ${res.status} for ${shard}.`);
+    }
+    const contentLen = Number(res.headers && res.headers.get && res.headers.get('content-length')) || 0;
+    if (!total && shards.length === 1 && contentLen) total = contentLen;
+    else if (shards.length > 1 && contentLen && !sizeBytes) total += contentLen;
+
+    const chunks = [];
+    if (res.body && typeof res.body.getReader === 'function') {
+      const reader = res.body.getReader();
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        chunks.push(value);
+        loaded += value.byteLength || value.length || 0;
+        if (onProgress) onProgress({ loaded, total: total || loaded });
+      }
+    } else {
+      const buf = new Uint8Array(await res.arrayBuffer());
+      chunks.push(buf);
+      loaded += buf.byteLength;
+      if (onProgress) onProgress({ loaded, total: total || loaded });
+    }
+
+    const baseName = String(shard).split('/').pop();
+    const blob = new Blob(chunks, { type: 'application/octet-stream' });
+    files.push(typeof File === 'function' ? new File([blob], baseName, { type: 'application/octet-stream' }) : blob);
+  }
+  return files;
+}
+
+/**
+ * Download a .gguf from a public Hugging Face repository directly into memory and load it.
+ * Bypasses wllama's storage backend completely so the model stays private in-memory for this session.
+ * onProgress receives { loaded, total } in bytes.
+ * Throws: INVALID_REQUEST, ENGINE_MISSING, BUSY, ABORTED (cancelled), or the fetch/engine error.
  */
 export async function loadLocalModelFromHF({ repo, file, sizeBytes = 0 }, { nCtx = DEFAULT_N_CTX, onProgress, signal } = {}) {
   const okFile = typeof file === 'string' && /\.gguf$/i.test(file) && !file.includes('..') && !file.startsWith('/');
@@ -162,18 +207,8 @@ export async function loadLocalModelFromHF({ repo, file, sizeBytes = 0 }, { nCtx
     { id: `local/hf/${repo}/${file}`, fileName: file, sizeBytes, source: { repo, file } },
     nCtx,
     async (w) => {
-      const opts = {
-        n_ctx: nCtx,
-        progressCallback: (p) => { if (onProgress) onProgress({ loaded: p.loaded, total: p.total }); },
-      };
-      try {
-        return await w.loadModelFromHF({ repo, file }, opts);
-      } catch (err) {
-        if (/no supported storage backend/i.test(String(err && err.message || ''))) {
-          return await w.loadModelFromHF({ repo, file }, { ...opts, useCache: false });
-        }
-        throw err;
-      }
+      const files = await downloadGgufToFiles({ repo, file, sizeBytes, onProgress, signal });
+      return w.loadModel(files, { n_ctx: nCtx });
     },
     signal
   );
